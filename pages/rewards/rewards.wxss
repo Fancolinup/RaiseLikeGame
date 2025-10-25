@@ -1,0 +1,638 @@
+/* 对齐任务页：年龄阶段图形按钮基础样式 */
+.stage-graphic-size { width: 130rpx; height: 82rpx; }
+.stage-graphic-btn { position: relative; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; padding:0; border-radius:30rpx; overflow:hidden; flex:0 0 auto; filter: drop-shadow(0 4rpx 8rpx rgba(0,0,0,0.10)); }
+.stage-graphic-btn.active { filter: drop-shadow(0 6rpx 12rpx rgba(34, 197, 94, 0.20)); }
+.stage-graphic-btn:active { transform: scale(0.98); }
+.stage-graphic-bg { position:absolute; left:0; top:0; width:100%; height:100%; }
+.stage-graphic-text { position:relative; z-index:1; font-size:24rpx; font-weight:600; color:#1f3b2d; }
+
+/* 页面浅色背景 */
+.page { min-height: 100vh; padding: 24rpx; color: #333; background: linear-gradient(180deg, #FFF7E6, #E8FFF1); overflow-x: hidden; }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding: 16rpx 24rpx; flex-shrink: 0; background: transparent; backdrop-filter: none; border-bottom: none; }
+.token-display { display:flex; align-items:center; gap:8rpx; background: rgba(255, 242, 199, 0.9); padding: 6rpx 12rpx; border-radius: 20rpx; border: 1rpx solid rgba(255, 215, 0, 0.3); }
+.token-icon { width: 32rpx; height: 32rpx; filter: drop-shadow(0 1rpx 2rpx rgba(0, 0, 0, 0.2)); transform: scale(10); transform-origin: center; display: inline-block; }
+.token-count { font-size: 24rpx; font-weight: 700; color: #815B00; text-shadow: 0 1rpx 1rpx rgba(255, 255, 255, 0.8); }
+
+/* 网格与卡片 */
+.rewards-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16rpx; overflow-x: hidden; }
+.card { position:relative; border-radius: 22rpx; overflow:hidden; }
+.card.reward { min-height: 200rpx; }
+.card.add-card { border: 2rpx dashed rgba(127,209,174,0.45); color:#28765E; text-align:center; display:flex; align-items:center; justify-content:center; min-height: 160rpx; background: rgba(255,255,255,0.6); backdrop-filter: blur(6rpx); box-shadow: 0 4rpx 12rpx rgba(127,209,174,0.15); }
+
+/* 玻璃层（圆角修复） */
+.glass .card-bg { position:absolute; inset:0; background: radial-gradient(120rpx 140rpx at 20% 0%, rgba(127,209,174,0.28), transparent 60%), radial-gradient(160rpx 140rpx at 80% 30%, rgba(90,191,149,0.20), transparent 60%), linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.06)); border-radius: inherit; }
+.glass .card-shine { position:absolute; inset:0; background: linear-gradient(135deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.20) 22%, rgba(255,255,255,0) 40%); mix-blend-mode: screen; pointer-events:none; border-radius: inherit; }
+.glass .card-body { position:relative; padding: 18rpx 18rpx 24rpx; background: rgba(255,255,255,0.85); border: 2rpx solid #7FD1AE; backdrop-filter: blur(8rpx) saturate(110%); box-shadow: 0 8rpx 18rpx rgba(0,0,0,0.06), inset 0 1rpx 0 rgba(255,255,255,0.65); border-radius: inherit; overflow: hidden; }
+
+/* 头部 */
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 12rpx; position: relative; padding-right: 120rpx; }
+.reward-name { font-size: 24rpx; font-weight: 700; color:#28765E; letter-spacing: 0.5rpx; line-height: 1.3; white-space: nowrap; overflow: visible; text-overflow: clip; }
+.badge-type { background: linear-gradient(90deg, rgba(255,183,77,0.15), rgba(255,102,0,0.16)); color:#7a4f00; border: 2rpx solid rgba(255,183,77,0.45); border-radius: 999rpx; padding: 4rpx 10rpx; font-size: 18rpx; box-shadow: inset 0 2rpx 0 rgba(255,255,255,0.65); position: absolute; top: 12rpx; right: 12rpx; transform: translate(12rpx, -10rpx); }
+
+/* 卡片高度增大，避免被压缩 */
+.card.reward { min-height: 240rpx; }
+
+/* 保存按钮胶囊样式（参照兑换按钮尺寸） */
+.save-btn-wrap { position: relative; display: inline-block; border-radius: 999rpx; overflow: hidden; }
+.save-btn-size { width: 60%; height: 70rpx; }
+.save-btn-img { display: block; width: 100%; height: 100%; background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%); }
+.save-btn-text { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #ffffff; font-size: 28rpx; font-weight: 700; text-shadow: 0 1rpx 0 rgba(0,0,0,0.2); }
+
+/* 文案 */
+.card-content { color:#556; font-size: 22rpx; line-height: 1.6; margin: 12rpx 0; text-align:center; }
+
+/* 价格与按钮 */
+.card-cost { display:flex; justify-content:center; }
+.cost-info { display:flex; flex-direction:column; align-items:center; gap:10rpx; width: 100%; }
+.cost-box { display:inline-flex; align-items:center; gap:8rpx; padding:10rpx 16rpx; border-radius:14rpx; background:#fff; border:2rpx solid #7FD1AE; box-shadow: 0 4rpx 10rpx rgba(127,209,174,0.20); }
+.cost-box .cost { font-size:26rpx; font-weight:800; color:#28765E; letter-spacing:0.5rpx; }
+.cost-box .token-img { width:24rpx; height:24rpx; filter: drop-shadow(0 1rpx 2rpx rgba(0,0,0,0.15)); }
+.redeem-btn { position:relative; display:inline-flex; align-items:center; justify-content:center; padding: 12rpx 18rpx; min-width: 160rpx; min-height: 80rpx; border-radius:999rpx; background: linear-gradient(180deg, #7FD1AE, #5ABF95); color:#fff; font-size:24rpx; font-weight:800; letter-spacing:0.6rpx; border:2rpx solid #5ABF95; box-shadow:0 6rpx 16rpx rgba(127,209,174,0.28), inset 0 1rpx 0 rgba(255,255,255,0.65); opacity:0.9; }
+.redeem-btn::before { content:""; position:absolute; left:10rpx; right:10rpx; top:8rpx; height:10rpx; border-radius:999rpx; background: linear-gradient(90deg, rgba(255,255,255,0.65), rgba(255,255,255,0.15)); opacity:0.85; pointer-events:none; }
+.redeem-btn::after { content:""; position:absolute; inset:-12rpx; border-radius:inherit; box-shadow:0 0 26rpx rgba(90,191,149,0.45); opacity:0.55; pointer-events:none; }
+.redeem-btn:active { transform: translateY(1rpx); background: linear-gradient(180deg, #71C9A7, #54B78F); box-shadow: 0 3rpx 10rpx rgba(127,209,174,0.22), inset 0 1rpx 0 rgba(255,255,255,0.55); }
+.redeem-btn[disabled] { background:#e9ecef; color:#94A3B8; border-color:#d1d5db; box-shadow:none; opacity:0.9; }
+
+/* 枚举类型徽章色彩 */
+.badge-snack { color:#3b2200; background: linear-gradient(180deg, rgba(255,179,71,0.25), rgba(255,179,71,0.10)); border-color: rgba(255,179,71,0.45); }
+.badge-book { color:#001b2e; background: linear-gradient(180deg, rgba(71,191,255,0.25), rgba(71,191,255,0.10)); border-color: rgba(71,191,255,0.45); }
+.badge-outdoor { color:#00261a; background: linear-gradient(180deg, rgba(127,209,174,0.25), rgba(127,209,174,0.10)); border-color: rgba(127,209,174,0.45); }
+.badge-entertainment { color:#24003b; background: linear-gradient(180deg, rgba(208,71,255,0.26), rgba(208,71,255,0.10)); border-color: rgba(208,71,255,0.50); }
+.badge-custom { color:#2e2e2e; background: linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.06)); border-color: rgba(255,255,255,0.35); }
+.badge-physical { color:#4a2f00; background: linear-gradient(180deg, rgba(255,212,128,0.25), rgba(255,212,128,0.10)); border-color: rgba(255,200,90,0.55); }
+.badge-companion { color:#002241; background: linear-gradient(180deg, rgba(113,182,255,0.25), rgba(113,182,255,0.10)); border-color: rgba(113,182,255,0.55); }
+.badge-experiential { color:#003422; background: linear-gradient(180deg, rgba(127,209,174,0.25), rgba(127,209,174,0.10)); border-color: rgba(127,209,174,0.55); }
+
+/* 仅用 transform: translate() 的微调挂点（不影响布局流与网格计算） */
+.card-bg-transform { transform: translate(0rpx, 0rpx); transform-origin: center; }
+.redeem-btn-transform { transform: translate(0rpx, 0rpx); transform-origin: center; }
+.token-img-transform { transform: translate(0rpx, 0rpx) scale(1); transform-origin: center; }
+
+/* 移动端交互优化：扩大触控区域与避免 hover/鼠标相关样式 */
+.redeem-btn { -webkit-tap-highlight-color: transparent; }
+.stage-graphic-btn, .redeem-btn, .add-card { touch-action: manipulation; }
+.stage-graphic-btn, .redeem-btn { min-height: 56rpx; }
+.add-card { min-height: 160rpx; }
+
+/* 阶段切换外层容器（与任务页一致的间距与对齐） */
+.stage-switch { display: flex; gap: 12rpx; align-items: center; position: relative; z-index: 2; }
+
+/* 模态弹窗（沿用任务页移动端规范） */
+.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { width: 80%; max-width: 600rpx; background: #fff; border-radius: 20rpx; padding: 24rpx; box-shadow: 0 8rpx 20rpx rgba(0,0,0,0.15); }
+.modal-title { font-size: 26rpx; font-weight: 700; margin-bottom: 16rpx; text-align: center; }
+.modal-input { width: 100%; border: 2rpx solid #ddd; border-radius: 12rpx; padding: 12rpx; margin: 8rpx 0; box-sizing: border-box; }
+.modal-actions { display: flex; justify-content: center; gap: 12rpx; margin-top: 16rpx; }
+.btn { padding: 12rpx 48rpx; border-radius: 999rpx; border: none; font-size: 24rpx; }
+.btn.ok { background: linear-gradient(180deg,#7FD1AE,#2BB673); color:#fff; box-shadow: 0 4rpx 10rpx rgba(43,182,115,0.28); }
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.add-input-transform { transform: translate(0rpx, 0rpx); transform-origin: left center; }
+
+/* 调整：严格仅用 translate 微调，不再包含 scale */
+.token-img-transform { transform: translate(0rpx, 0rpx); transform-origin: center; }
+
+/* 页面背景与顶部条配色对齐（去除白底） */
+.page {
+  background: linear-gradient(180deg, #eef7ff 0%, #e7f1ff 100%);
+  min-height: 100vh;
+}
+.top-bar {
+  background: transparent; /* 去掉白色背景 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 24rpx;
+}
+
+/* 阶段切换按钮（与今日任务页保持一致） */
+.stage-switch {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.stage-graphic-size { width: 130rpx; height: 82rpx; }
+.stage-graphic-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 30rpx;
+  overflow: hidden;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 4rpx 8rpx rgba(0,0,0,0.10));
+}
+.stage-graphic-btn.active {
+  filter: drop-shadow(0 6rpx 12rpx rgba(34, 197, 94, 0.20));
+}
+.stage-graphic-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stage-graphic-text { position: relative; z-index: 1; font-size: 24rpx; font-weight: 600; color: #1f3b2d; }
+
+/* 右上角代币显示（整体右上偏移） */
+.token-display {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  transform: translate(12rpx, -8rpx);
+  transform-origin: right top;
+}
+.token-icon { width: 32rpx; height: 32rpx; filter: drop-shadow(0 1rpx 2rpx rgba(0, 0, 0, 0.2)); }
+.token-count { font-size: 24rpx; font-weight: 700; color: #815B00; }
+
+/* 奖励卡片布局 */
+.rewards-grid { padding: 24rpx; display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; overflow-x: hidden; }
+.card { position: relative; border-radius: 24rpx; overflow: hidden; }
+.card.glass {
+  background: transparent; /* 原先 rgba(255,255,255,0.55) */
+  backdrop-filter: none;
+}
+.card-body {
+  /* 当奖励卡片使用 glass 结构时，取消内部白色背景 */
+  background: transparent; /* 原先 rgba(255,255,255,0.85) */
+  border: 2rpx solid #7FD1AE; /* 保留边框以维持结构层次 */
+}
+
+/* 奖励卡片高度与“添加新奖励”按钮保持一致 */
+/* add-card 目前 min-height: 160rpx */
+.card.reward { min-height: 160rpx; }
+
+/* 自定义奖励标签为特定背景色（与其他类型区分开） */
+.badge-custom {
+  color: #1f2937; /* 深灰文案 */
+  background: linear-gradient(180deg, #fff0a8 0%, #ffe37a 100%); /* 柔和黄系 */
+  border-color: #f6c453; /* 更暖的边框色 */
+}
+
+.card-bg { position: absolute; inset: 0; border-radius: 24rpx; }
+.card-shine { position: absolute; inset: 0; border-radius: 24rpx; box-shadow: inset 0 0 0 2rpx rgba(255,255,255,0.4); }
+.card-body { position: relative; padding: 18rpx 18rpx 24rpx; }
+
+/* 标题与类型徽章（右上角，不挤占标题） */
+.card-header { position: relative; padding-right: 120rpx; }
+.reward-name { font-size: 26rpx; font-weight: 700; color: #1f2d3d; }
+.badge-type { position: absolute; top: 12rpx; right: 12rpx; font-size: 18rpx; line-height: 26rpx; padding: 4rpx 8rpx; border-radius: 16rpx; transform: translate(12rpx, -10rpx); }
+/* 缩小尺寸并进一步右上角移动 */
+.badge-play { background: #ffe9a3; color: #a26500; }
+.badge-food { background: #ffd0d0; color: #b02020; }
+.badge-gift { background: #d9f9d9; color: #1c7c1c; }
+
+.card-content { margin-top: 12rpx; font-size: 22rpx; color: #4b5563; }
+
+/* 价格与兑换按钮：按钮容器负责交互，内部居中展示数值与代币图片 */
+.card-cost { margin-top: 20rpx; }
+.cost-info { display: flex; justify-content: center; width: 100%; }
+.redeem-btn {
+  position: relative; width: 68%; height: 80rpx; border: none; border-radius: 48rpx;
+  background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%);
+  box-shadow: 0 6rpx 16rpx rgba(30,136,229,0.35);
+}
+.redeem-btn::after { border: none; }
+.redeem-btn[disabled] { opacity: 0.55; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; }
+.redeem-cost { font-size: 30rpx; font-weight: 800; color: #ffffff; text-shadow: 0 1rpx 0 rgba(0,0,0,0.2); }
+.redeem-token { width: 28rpx; height: 28rpx; }
+
+/* transform hooks：仅用于视觉微调，不影响布局 */
+.card-bg-transform { transform: translate(0,0); }
+.redeem-btn-transform { transform: translate(0,0); }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 位移 + 缩放（不影响布局流） */
+.stage-btn-adjust { transform: translate(0rpx, 0rpx) scale(1); transform-origin: center; }
+.top-token-adjust { transform: translate(0rpx, 0rpx) scale(10); transform-origin: center; }
+.redeem-token-adjust { transform: translate(0rpx, 0rpx) scale(12); transform-origin: center; }
+
+/* 顶部年龄按钮的基准尺寸 */
+.stage-graphic-size { width: 168rpx; height: 64rpx; }
+.stage-graphic-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stage-graphic-text { position: relative; font-size: 28rpx; font-weight: 600; color: #2a6ae9; }
+.stage-graphic-btn.active .stage-graphic-text { color: #ffffff; }
+
+/* 右侧代币显示，透明背景 */
+.token-display { display: flex; align-items: center; gap: 8rpx; }
+.token-icon { width: 40rpx; height: 40rpx; }
+.token-count { font-size: 28rpx; font-weight: 700; color: #2a6ae9; }
+
+/* 奖励卡片布局 */
+.rewards-grid { padding: 24rpx; display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; overflow-x: hidden; }
+.card { position: relative; border-radius: 24rpx; overflow: hidden; }
+.card.glass { background: rgba(255,255,255,0.55); backdrop-filter: blur(12rpx); }
+.card-bg { position: absolute; inset: 0; border-radius: 24rpx; }
+.card-shine { position: absolute; inset: 0; border-radius: 24rpx; box-shadow: inset 0 0 0 2rpx rgba(255,255,255,0.4); }
+.card-body { position: relative; padding: 18rpx 18rpx 24rpx; }
+
+/* 标题与类型徽章（右上角，不挤占标题） */
+.card-header { position: relative; padding-right: 120rpx; }
+.reward-name { font-size: 26rpx; font-weight: 700; color: #1f2d3d; }
+.badge-type { position: absolute; top: 12rpx; right: 12rpx; font-size: 18rpx; line-height: 26rpx; padding: 4rpx 8rpx; border-radius: 16rpx; transform: translate(12rpx, -10rpx); }
+/* 缩小尺寸并进一步右上角移动 */
+.badge-play { background: #ffe9a3; color: #a26500; }
+.badge-food { background: #ffd0d0; color: #b02020; }
+.badge-gift { background: #d9f9d9; color: #1c7c1c; }
+
+.card-content { margin-top: 12rpx; font-size: 22rpx; color: #4b5563; }
+
+/* 价格与兑换按钮：按钮容器负责交互，内部居中展示数值与代币图片 */
+.card-cost { margin-top: 20rpx; }
+.cost-info { display: flex; justify-content: center; }
+.redeem-btn {
+  position: relative; width: 68%; height: 70rpx; border: none; border-radius: 48rpx;
+  background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%);
+  box-shadow: 0 6rpx 16rpx rgba(30,136,229,0.35);
+}
+.redeem-btn::after { border: none; }
+.redeem-btn[disabled] { opacity: 0.55; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; }
+.redeem-cost { font-size: 30rpx; font-weight: 800; color: #ffffff; }
+.redeem-token { width: 28rpx; height: 28rpx; }
+
+/* transform hooks：仅用于视觉微调，不影响布局 */
+.card-bg-transform { transform: translate(0,0); }
+.redeem-btn-transform { transform: translate(0,0); }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* removed duplicate .redeem-btn-size (30px/30rpx) */
+.redeem-btn-wrap { position: relative; display: block; margin: 0 auto; border-radius: 999rpx; overflow: hidden; background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%); }
+.redeem-btn-wrap.disabled { pointer-events: none; opacity: 0.55; }
+.redeem-btn-img { display: block; width: 100%; height: 100%; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; z-index: 4; }
+.redeem-token-adjust { transform: translate(0,0) scale(10); transform-origin: center; }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* 兑换按钮尺寸：在此处修改 width/height 即可手动调整 */
+.redeem-btn-size { width: 60%; height: 70px; height: 70rpx; min-width: 0 !important; max-width: 100%; box-sizing: border-box; border-radius: 999rpx; box-shadow: 0 6rpx 16rpx rgba(30,136,229,0.35); }
+
+/* 层级修复：卡片背景置底，按钮与叠加内容置顶 */
+.card-bg, .card-shine { z-index: 0; pointer-events: none; }
+.card-body { position: relative; z-index: 1; }
+.card-cost, .cost-info { position: relative; z-index: 2; }
+.redeem-btn-wrap { position: relative; z-index: 3; }
+.redeem-content { z-index: 4; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; }
+.redeem-cost { font-size: 30rpx; font-weight: 800; color: #ffffff; text-shadow: 0 1rpx 0 rgba(0,0,0,0.2); }
+.redeem-token { width: 28rpx; height: 28rpx; }
+
+/* transform hooks：仅用于视觉微调，不影响布局 */
+.card-bg-transform { transform: translate(0,0); }
+.redeem-btn-transform { transform: translate(0,0); }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* removed duplicate .redeem-btn-size (40rpx only) */
+
+/* 成长记录模块 */
+.growth-module {
+  margin: 16rpx 24rpx 8rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 18rpx;
+  border: 2rpx solid #7FD1AE;
+  background: rgba(255,255,255,0.65);
+  box-shadow: 0 6rpx 16rpx rgba(127,209,174,0.15);
+}
+.progress-header { display:flex; justify-content:space-between; align-items:center; margin-bottom: 8rpx; }
+.progress-row { display: flex; align-items: center; gap: 16rpx; }
+.progress-bar { position: relative; height: 18rpx; border-radius: 999rpx; background: rgba(127,209,174,0.25); overflow: hidden; flex: 1; }
+.progress-inner { position:absolute; left:0; top:0; height:100%; border-radius: inherit; background: linear-gradient(180deg,#7FD1AE,#5ABF95); box-shadow: inset 0 1rpx 0 rgba(255,255,255,0.65); }
+.progress-percent { margin-top: 8rpx; text-align:right; font-size: 20rpx; color: #476; }
+.progress-desc { margin-top: 6rpx; font-size: 18rpx; color: #666; text-align: right; }
+.heatmap { margin-top: 12rpx; display: grid; grid-template-columns: repeat(10, 1fr); gap: 10rpx; }
+.dot { width: 20rpx; height: 20rpx; border-radius: 50%; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.12); }
+.dot-red { background: #ff4d4f; }
+.dot-yellow { background: #fadb14; }
+.dot-green { background: #52c41a; }
+.heatmap-summary { margin-top: 10rpx; font-size: 20rpx; color: #666; text-align: center; }
+/* 文案颜色区分（与“过去30天”保持一致） */
+.hm-excellent { color: #666; }
+.hm-good { color: #666; }
+.hm-average { color: #666; }
+/* 当前称号标题样式（颜色由 data 绑定） */
+.level-title { font-size: 26rpx; font-weight: 800; letter-spacing: 0.6rpx; text-shadow: 0 1rpx 0 rgba(255,255,255,0.8); }
+/* 进度条容器：填满可用空间，与右侧百分比共同占满一行 */
+.progress-short { max-width: 100%; flex: 1; }
+
+/* 奖励列表与成长模块间距，避免重叠 */
+.rewards-grid { margin-top: 10rpx; overflow-x: hidden; }
+.redeem-btn-wrap { position: relative; display: block; margin: 0 auto; border-radius: 999rpx; overflow: hidden; background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%); }
+.redeem-btn-wrap.disabled { pointer-events: none; opacity: 0.55; }
+.redeem-btn-img { display: block; width: 100%; height: 100%; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; z-index: 4; }
+.redeem-token-adjust { transform: translate(0,0) scale(10); transform-origin: center; }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* 兑换按钮尺寸：在此处修改 width/height 即可手动调整 */
+.redeem-btn-size { width: 60%; height: 70px; height: 70rpx; min-width: 0 !important; max-width: 100%; box-sizing: border-box; border-radius: 999rpx; box-shadow: 0 6rpx 16rpx rgba(30,136,229,0.35); }
+
+/* 层级修复：卡片背景置底，按钮与叠加内容置顶 */
+.card-bg, .card-shine { z-index: 0; pointer-events: none; }
+.card-body { position: relative; z-index: 1; }
+.card-cost, .cost-info { position: relative; z-index: 2; }
+.redeem-btn-wrap { position: relative; z-index: 3; }
+.redeem-content { z-index: 4; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; }
+.redeem-cost { font-size: 30rpx; font-weight: 800; color: #ffffff; text-shadow: 0 1rpx 0 rgba(0,0,0,0.2); }
+.redeem-token { width: 28rpx; height: 28rpx; }
+
+/* transform hooks：仅用于视觉微调，不影响布局 */
+.card-bg-transform { transform: translate(0,0); }
+.redeem-btn-transform { transform: translate(0,0); }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* removed duplicate .redeem-btn-size (40rpx only) */
+
+/* 进度标题增强样式 */
+.progress-label { font-size: 24rpx; font-weight: 800; color: #28765E; letter-spacing: 1rpx; animation: titlePop 600ms ease-out both; }
+.next-level {
+  font-size: 24rpx; font-weight: 800; 
+  background: linear-gradient(90deg, #34d399, #10b981, #34d399);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 2rpx 10rpx rgba(16,185,129,0.18);
+  animation: shineSweep 3s linear infinite, titlePop 600ms ease-out both;
+}
+@keyframes shineSweep {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes titlePop {
+  0% { opacity: 0; transform: translateY(6rpx) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-title { font-size: 26rpx; font-weight: 700; margin-bottom: 16rpx; text-align: center; }
+.modal-input { width: 100%; border: 2rpx solid #ddd; border-radius: 12rpx; padding: 12rpx; margin: 8rpx 0; box-sizing: border-box; }
+.modal-actions { display: flex; justify-content: center; gap: 12rpx; margin-top: 16rpx; }
+.btn { padding: 12rpx 48rpx; border-radius: 999rpx; border: none; font-size: 24rpx; }
+.btn.ok { background: linear-gradient(180deg,#7FD1AE,#2BB673); color:#fff; box-shadow: 0 4rpx 10rpx rgba(43,182,115,0.28); }
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.add-input-transform { transform: translate(0rpx, 0rpx); transform-origin: left center; }
+
+/* 进度标题浮光与描边细化 */
+.progress-header { position: relative; }
+.progress-label { position: relative; color:#2e5544; text-shadow: 0 1rpx 0 rgba(255,255,255,0.8); }
+.progress-label::after {
+  content: ""; position: absolute; left: 0; bottom: -6rpx; width: 36rpx; height: 6rpx; border-radius: 999rpx;
+  background: linear-gradient(90deg, rgba(127,209,174,0.45), rgba(127,209,174,0.05));
+}
+.next-level { letter-spacing: 0.6rpx; filter: drop-shadow(0 2rpx 6rpx rgba(16,185,129,0.16)); }
+
+/* 百分比右侧对齐与无上边距 */
+.progress-percent { margin-top: 0; align-self: center; text-align: right; font-size: 20rpx; color: #28765E; font-weight: 700; }
+
+/* 进度条内流光动画 */
+.progress-inner { animation: barFlow 2.6s ease-in-out infinite; background-image: linear-gradient(90deg, rgba(127,209,174,0.0) 0%, rgba(255,255,255,0.5) 12%, rgba(127,209,174,0.0) 24%), linear-gradient(180deg,#7FD1AE,#5ABF95); background-size: 240% 100%, 100% 100%; background-repeat: no-repeat; }
+@keyframes barFlow {
+  0% { background-position: -20% 0, 0 0; }
+  50% { background-position: 60% 0, 0 0; }
+  100% { background-position: 120% 0, 0 0; }
+}
+
+/* 调整：严格仅用 translate 微调，不再包含 scale */
+.token-img-transform { transform: translate(0rpx, 0rpx); transform-origin: center; }
+
+/* 页面背景与顶部条配色对齐（去除白底） */
+.page {
+  background: linear-gradient(180deg, #eef7ff 0%, #e7f1ff 100%);
+  min-height: 100vh;
+}
+.top-bar {
+  background: transparent; /* 去掉白色背景 */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 24rpx;
+}
+
+/* 阶段切换按钮（与今日任务页保持一致） */
+.stage-switch {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.stage-graphic-size { width: 130rpx; height: 82rpx; }
+.stage-graphic-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 30rpx;
+  overflow: hidden;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 4rpx 8rpx rgba(0,0,0,0.10));
+}
+.stage-graphic-btn.active {
+  filter: drop-shadow(0 6rpx 12rpx rgba(34, 197, 94, 0.20));
+}
+.stage-graphic-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.stage-graphic-text { position: relative; z-index: 1; font-size: 24rpx; font-weight: 600; color: #1f3b2d; }
+
+/* 右上角代币显示（整体右上偏移） */
+.token-display {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  transform: translate(12rpx, -8rpx);
+  transform-origin: right top;
+}
+.token-icon { width: 32rpx; height: 32rpx; filter: drop-shadow(0 1rpx 2rpx rgba(0, 0, 0, 0.2)); }
+.token-count { font-size: 24rpx; font-weight: 700; color: #815B00; }
+
+/* 奖励卡片布局 */
+.rewards-grid { padding: 24rpx; display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; overflow-x: hidden; }
+.card { position: relative; border-radius: 24rpx; overflow: hidden; }
+.card.glass {
+  background: transparent; /* 原先 rgba(255,255,255,0.55) */
+  backdrop-filter: none;
+}
+.card-body {
+  /* 当奖励卡片使用 glass 结构时，取消内部白色背景 */
+  background: transparent; /* 原先 rgba(255,255,255,0.85) */
+  border: 2rpx solid #7FD1AE; /* 保留边框以维持结构层次 */
+}
+
+/* 奖励卡片高度与“添加新奖励”按钮保持一致 */
+/* add-card 目前 min-height: 160rpx */
+.card.reward { min-height: 160rpx; }
+
+/* 自定义奖励标签为特定背景色（与其他类型区分开） */
+.badge-custom {
+  color: #1f2937; /* 深灰文案 */
+  background: linear-gradient(180deg, #fff0a8 0%, #ffe37a 100%); /* 柔和黄系 */
+  border-color: #f6c453; /* 更暖的边框色 */
+}
+
+.card-bg { position: absolute; inset: 0; border-radius: 24rpx; }
+.card-shine { position: absolute; inset: 0; border-radius: 24rpx; box-shadow: inset 0 0 0 2rpx rgba(255,255,255,0.4); }
+.card-body { position: relative; padding: 18rpx 18rpx 24rpx; }
+
+/* 标题与类型徽章（右上角，不挤占标题） */
+.card-header { position: relative; padding-right: 120rpx; }
+.reward-name { font-size: 26rpx; font-weight: 700; color: #1f2d3d; }
+.badge-type { position: absolute; top: 12rpx; right: 12rpx; font-size: 18rpx; line-height: 26rpx; padding: 4rpx 8rpx; border-radius: 16rpx; transform: translate(12rpx, -10rpx); }
+/* 缩小尺寸并进一步右上角移动 */
+.badge-play { background: #ffe9a3; color: #a26500; }
+.badge-food { background: #ffd0d0; color: #b02020; }
+.badge-gift { background: #d9f9d9; color: #1c7c1c; }
+
+.card-content { margin-top: 12rpx; font-size: 22rpx; color: #4b5563; }
+
+/* 价格与兑换按钮：按钮容器负责交互，内部居中展示数值与代币图片 */
+.card-cost { margin-top: 20rpx; }
+.cost-info { display: flex; justify-content: center; }
+.redeem-btn {
+  position: relative; width: 68%; height: 70rpx; border: none; border-radius: 48rpx;
+  background: linear-gradient(180deg, #42a5f5 0%, #1e88e5 100%);
+  box-shadow: 0 6rpx 16rpx rgba(30,136,229,0.35);
+}
+.redeem-btn::after { border: none; }
+.redeem-btn[disabled] { opacity: 0.55; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; }
+.redeem-cost { font-size: 30rpx; font-weight: 800; color: #ffffff; }
+.redeem-token { width: 28rpx; height: 28rpx; }
+
+/* transform hooks：仅用于视觉微调，不影响布局 */
+.card-bg-transform { transform: translate(0,0); }
+.redeem-btn-transform { transform: translate(0,0); }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* 兑换按钮尺寸：在此处修改 width/height 即可手动调整 */
+.redeem-btn-size { width: 60%; height: 70px; height: 70rpx; min-width: 0 !important; max-width: 100%; box-sizing: border-box; border-radius: 999rpx; box-shadow: 0 6rpx 16rpx rgba(30,136,229,0.35); }
+
+/* 层级修复：卡片背景置底，按钮与叠加内容置顶 */
+.card-bg, .card-shine { z-index: 0; pointer-events: none; }
+.card-body { position: relative; z-index: 1; }
+.card-cost, .cost-info { position: relative; z-index: 2; }
+.redeem-btn-wrap { position: relative; z-index: 3; }
+.redeem-content { z-index: 4; }
+.redeem-content { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10rpx; }
+.redeem-cost { font-size: 30rpx; font-weight: 800; color: #ffffff; text-shadow: 0 1rpx 0 rgba(0,0,0,0.2); }
+.redeem-token { width: 28rpx; height: 28rpx; }
+
+/* transform hooks：仅用于视觉微调，不影响布局 */
+.card-bg-transform { transform: translate(0,0); }
+.redeem-btn-transform { transform: translate(0,0); }
+.token-img-transform { transform: translate(0,0) scale(1); }
+.add-input-transform { transform: translate(0,0); }
+
+/* 弹窗（高度加大，对齐任务页样式） */
+.add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
+.modal-input { margin-bottom: 112rpx; }
+.add-modal .modal-input { height: 72rpx; line-height: 72rpx; padding: 0 20rpx; font-size: 24rpx; }
+.modal-title { font-size: 32rpx; font-weight: 700; text-align: center; color: #1f2d3d; margin-bottom: 24rpx; }
+.modal-input { width: 100%; height: 96rpx; border-radius: 16rpx; border: 2rpx solid #e5e7eb; padding: 0 24rpx; font-size: 28rpx; margin-bottom: 32rpx; }
+.modal-actions { display: flex; justify-content: center; }
+.btn.ok { min-width: 40%; height: 88rpx; border-radius: 44rpx; background: linear-gradient(180deg, #34d399 0%, #10b981 100%); color: #fff; font-weight: 700; box-shadow: 0 8rpx 18rpx rgba(16,185,129,0.35); }
+
+/* 去掉 PC hover 痕迹，扩大触达区（移动端手势友好） */
+.stage-graphic-btn:hover, .redeem-btn:hover { opacity: 1; }
+.stage-graphic-btn, .redeem-btn { touch-action: manipulation; }
+
+/* 兑换按钮尺寸挂点（避免 min-width 影响） */
+/* removed duplicate .redeem-btn-size (40rpx only) */

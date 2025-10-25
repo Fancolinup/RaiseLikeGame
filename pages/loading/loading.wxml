@@ -1,0 +1,19 @@
+<view class="loading-page">
+  <view class="bg">
+    <view class="bubble b1"></view>
+    <view class="bubble b2"></view>
+    <view class="bubble b3"></view>
+  </view>
+  <view class="content">
+    <view class="logo">带娃任务卡</view>
+    <view class="welcome">合理利用正反馈，养娃就像玩游戏</view>
+    <view class="progress-section">
+      <progress class="bar" percent="{{percent}}" show-info active activeColor="#7FD1AE"/>
+      <view class="container">
+        <view class="logo">Raise Like Game</view>
+        <view class="hint">正在为你准备今日任务与兑换奖励...</view>
+      </view>
+    </view>
+    <view class="footer-text">让每一天的成长都充满乐趣</view>
+  </view>
+</view>

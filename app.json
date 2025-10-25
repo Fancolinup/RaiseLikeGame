@@ -1,0 +1,72 @@
+{
+  "pages": [
+    "pages/loading/loading",
+    "pages/tasks/tasks",
+    "pages/rewards/rewards",
+    "pages/shop/shop"
+  ],
+  "subpackages": [
+    {
+      "root": "subpackages/pkg",
+      "pages": [
+        "pages/detail/detail"
+      ]
+    },
+    {
+      "root": "subpackages/rewards",
+      "pages": [
+        "pages/list/list",
+        "pages/detail/detail",
+        "pages/redeem-history/redeem-history"
+      ]
+    },
+
+    {
+      "root": "subpackages/settings",
+      "pages": [
+        "pages/stage-select/stage-select",
+        "pages/policy-config/policy-config",
+        "pages/app-settings/app-settings"
+      ]
+    },
+    {
+      "root": "subpackages/backup",
+      "pages": [
+        "pages/export/export",
+        "pages/import/import"
+      ]
+    }
+  ],
+  "tabBar": {
+    "color": "#666666",
+    "selectedColor": "#07c160",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "custom": true,
+    "list": [
+      {
+        "pagePath": "pages/tasks/tasks",
+        "text": "今日任务"
+      },
+      {
+        "pagePath": "pages/rewards/rewards",
+        "text": "兑换奖励"
+      },
+      {
+        "pagePath": "pages/shop/shop",
+        "text": "宝贝好物"
+      }
+    ]
+  },
+  "window": {
+    "navigationBarTitleText": "Raise Like Game",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundTextStyle": "light"
+  },
+  "navigateToMiniProgramAppIdList": ["wxa918198f16869201"],
+  "style": "v2",
+  "customTabBar": {
+    "path": "custom-tab-bar/index"
+  }
+}

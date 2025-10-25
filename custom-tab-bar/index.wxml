@@ -1,0 +1,9 @@
+<view class="tabbar">
+  <block wx:for="{{list}}" wx:key="index">
+    <view class="tab-item {{selected===index?'active':''}}" data-index="{{index}}" bindtap="onTap">
+      <image class="icon" src="{{item.iconPath}}" mode="aspectFit" />
+      <text class="text">{{item.text}}</text>
+    </view>
+    <view class="tab-divider" wx:if="{{index < list.length - 1}}"></view>
+  </block>
+</view>

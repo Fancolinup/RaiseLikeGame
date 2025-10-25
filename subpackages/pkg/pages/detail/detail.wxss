@@ -1,0 +1,4 @@
+.container { padding: 32rpx; }
+.title { font-size: 36rpx; font-weight: 600; margin-bottom: 12rpx; }
+.content { font-size: 28rpx; color: #666; margin: 20rpx 0; }
+.primary-btn { margin-top: 24rpx; }

@@ -1,0 +1,11 @@
+{
+  "permissions": {},
+  "triggers": [],
+  "timeout": 15,
+  "envVariables": {
+    "PDD_CLIENT_ID": "",
+    "PDD_CLIENT_SECRET": "",
+    "PDD_PID": ""
+  },
+  "runtime": "Nodejs16"
+}

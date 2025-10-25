@@ -1,0 +1,75 @@
+.shop-page{background:#f7f8fa;min-height:100vh;padding:12px;}
+/* 顶部 */
+.header{padding:6px 4px 10px; text-align:center;}
+.subtitle{font-size:30rpx;color:#d32f2f;margin-top:0; line-height:1.4;}
+.categories{white-space:nowrap;display:flex;margin-top:30rpx; justify-content:center; align-items:center; gap:0;}
+
+/* 页签样式 */
+/* 页签样式修复：确保 scroll-view 不裁切内容 */
+.categories{white-space:nowrap;}
+.tabs{border:0;}
+.tabs .wx-scroll-view{overflow:visible;}
+.subtitle{font-size:32rpx;color:#fff;margin-top:0; line-height:1.6; padding:14rpx 18rpx; border-radius:12rpx; background:linear-gradient(135deg,#ff7043 0%, #ff9800 100%); box-shadow:0 4rpx 10rpx rgba(255,152,0,0.35);} 
+
+/* 页签样式增强 */
+.tabs-inner{display:flex; justify-content:center; align-items:center; gap:0; padding:10rpx 0;}
+.tab-item{display:inline-flex; align-items:center; justify-content:center; padding:0 26rpx; height:60rpx;}
+.tab-text{font-size:30rpx; color:#2e7d32; line-height:1.2;}
+.tab-item.active .tab-text{color:#1b5e20; font-weight:800; text-decoration:none;}
+.tab-item.active{background:#e8f5e9; border-radius:999rpx; box-shadow:0 6rpx 12rpx rgba(46,125,50,0.18);} 
+.tab-divider{width:2rpx; height:28rpx; background:#c8e6c9; margin:0 12rpx;}
+
+/* 商品特殊标签字号再小1号 */
+.tag{position:absolute;right:8px;top:8px;background:linear-gradient(90deg,#ff5252,#ff9800);color:#fff;font-size:9px;padding:2px 6px;border-radius:12px;}
+
+/* 三行信息里徽章 badge 再微调更小一点 */
+.badge{background:#e8f5e9;color:#2e7d32;font-size:20rpx;padding:4rpx 8rpx;border-radius:999rpx;}
+
+/* 价格字号维持，但与标签更协调的间距 */
+.line-price{margin-top:8rpx; display:flex; align-items:center; gap:10rpx; min-height:36rpx;}
+.categories{white-space:nowrap;}
+.tabs{border:0;}
+.tabs .wx-scroll-view{overflow:visible;}
+.tab-item{display:inline-flex; align-items:center; justify-content:center; padding:0 24rpx; height:56rpx;}
+.tab-text{font-size:28rpx; color:#2e7d32; line-height:1.2;}
+.tab-item.active .tab-text{color:#4CAF50; font-weight:700; text-decoration:underline; text-underline-offset:8rpx;}
+.tab-divider{width:2rpx; height:24rpx; background:#c8e6c9; margin:0 10rpx;}
+
+/* 移除胶囊标签旧样式 */
+.cat-pill,.pill-bg,.pill-content,.pill-icon,.pill-text{display:none;}
+
+/* 瀑布流两列 */
+.goods-grid{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;}
+.goods-card{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);overflow:hidden;}
+.img-wrap{position:relative;height:0;padding-top:100%;}
+.img{position:absolute;left:0;top:0;width:100%;height:100%;border-top-left-radius:12px;border-top-right-radius:12px;}
+.tag{position:absolute;right:8px;top:8px;background:linear-gradient(90deg,#ff5252,#ff9800);color:#fff;font-size:10px;padding:2px 6px;border-radius:12px;}
+.info{padding:10px;}
+.name{font-size:14px;color:#333;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.price-row{margin-top:6px;display:flex;align-items:center;gap:6px;}
+.price-now{color:#FF9800;font-weight:700;font-size:18px;}
+.price-old{color:#9e9e9e;text-decoration:line-through;font-size:12px;}
+.sold{color:#9e9e9e;font-size:12px;margin-left:auto;}
+
+/* 胶囊按钮（购买） */
+.pill-btn-wrap{position:relative; height:72rpx; width:100%; border-radius:999rpx; overflow:hidden;}
+.pill-btn-bg{position:absolute; inset:0; width:100%; height:100%; z-index:1;}
+.pill-btn-content{position:relative; z-index:2; height:100%; display:flex; align-items:center; justify-content:center;}
+.pill-btn-text{font-size:28rpx; color:#ffffff;}
+.buy-btn-wrap{margin-top:8px;}
+
+/* 保留旧按钮样式但不使用 */
+.buy-btn{display:none;}
+
+/* 三行信息布局 */
+.info-3lines{padding:10px;}
+.line-title{display:flex; align-items:center; min-height:36rpx;}
+.name{font-size:28rpx;color:#333;}
+.one-line{display:block; white-space:nowrap; overflow:hidden; text-overflow:clip;}
+.line-tags{margin-top:6rpx; min-height:36rpx;}
+.tag-row{display:flex; flex-wrap:nowrap; gap:6rpx; overflow:hidden; white-space:nowrap;}
+.badge{background:#e8f5e9;color:#2e7d32;font-size:22rpx;padding:4rpx 10rpx;border-radius:999rpx;}
+.line-price{margin-top:6rpx; display:flex; align-items:center; gap:8rpx; min-height:36rpx;}
+.price-now{color:#FF9800;font-weight:700;font-size:28rpx;}
+.left{color:#9e9e9e;font-size:24rpx;margin-left:auto;}
+/* 图片区域保持不变（已固定正方形） */

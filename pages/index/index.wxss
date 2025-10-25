@@ -1,0 +1,5 @@
+.container { padding: 32rpx; }
+.title { font-size: 36rpx; font-weight: 600; margin-bottom: 12rpx; }
+.desc { font-size: 28rpx; color: #666; margin-bottom: 20rpx; }
+.primary-btn { margin-top: 24rpx; }
+.list-item { padding: 16rpx 0; border-bottom: 1px solid #eee; }

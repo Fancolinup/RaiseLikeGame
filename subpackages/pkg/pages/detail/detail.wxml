@@ -1,0 +1,5 @@
+<view class="container">
+  <view class="title">分包页面：详情</view>
+  <text class="content">这是一个示例分包页面。点击下方返回。</text>
+  <button class="primary-btn" bindtap="goBack">返回上一页</button>
+</view>

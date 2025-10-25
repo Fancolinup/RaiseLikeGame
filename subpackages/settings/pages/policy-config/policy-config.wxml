@@ -1,0 +1,4 @@
+<view class="wrap">
+  <view class="title">policy-config（分包占位页）</view>
+  <view class="desc">后续按需加载具体功能与数据渲染</view>
+</view>

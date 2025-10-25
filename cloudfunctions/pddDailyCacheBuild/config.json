@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "openapi": []
+  },
+  "envVariables": {
+    "PDD_CLIENT_ID": "",
+    "PDD_CLIENT_SECRET": "",
+    "PDD_PID": "",
+    "START_DATE": ""
+  },
+  "triggers": [
+    {
+      "name": "pddDailyBuildMorning",
+      "type": "timer",
+      "config": "0 0 6,8 * * * *"
+    }
+  ]
+}

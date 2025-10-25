@@ -1,0 +1,67 @@
+.wrap { padding: 48rpx; }
+.welcome { font-size: 32rpx; font-weight: 600; margin-bottom: 24rpx; }
+.hint { font-size: 26rpx; color: #666; margin-top: 16rpx; }
+.loading-page { 
+  position: relative; 
+  min-height: 100vh; 
+  background: linear-gradient(180deg, #FFF6E0 0%, #FFE9B0 100%); 
+  overflow: hidden; 
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", Arial; 
+}
+.bg { position: absolute; inset: 0; }
+.bubble { position: absolute; border-radius: 50%; opacity: 0.35; }
+.b1 { width: 360rpx; height: 360rpx; background: #FFD66B; top: -120rpx; left: -80rpx; filter: blur(12rpx); }
+.b2 { width: 300rpx; height: 300rpx; background: #7FD1AE; bottom: -100rpx; right: -80rpx; filter: blur(10rpx); }
+.b3 { width: 240rpx; height: 240rpx; background: #FF9AA2; top: 40%; left: -60rpx; filter: blur(10rpx); }
+.content { 
+  position: relative; 
+  padding: 80rpx 48rpx; 
+  display: flex; 
+  flex-direction: column; 
+  align-items: center; 
+  justify-content: space-between;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+.logo { 
+  font-size: 48rpx; 
+  font-weight: 700; 
+  color: #5C5C5C; 
+  margin-bottom: 24rpx; 
+  letter-spacing: 2rpx; 
+  margin-top: 120rpx;
+}
+.welcome { 
+  font-size: 34rpx; 
+  font-weight: 600; 
+  color: #333; 
+  text-align: center; 
+  line-height: 1.6; 
+  margin-bottom: 40rpx; 
+}
+.progress-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+.bar { 
+  width: 92%; 
+  margin: 0 auto; 
+}
+.hint { 
+  font-size: 26rpx; 
+  color: #666; 
+  margin-top: 18rpx; 
+  text-align: center; 
+}
+.footer-text {
+  font-size: 28rpx;
+  color: #888;
+  text-align: center;
+  margin-bottom: 60rpx;
+  font-weight: 500;
+}
+/* 卡通风格字体可以在设备上用系统圆体替代，后续如需定制字体可用字体文件 */

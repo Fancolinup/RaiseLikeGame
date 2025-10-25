@@ -1,0 +1,106 @@
+<view class="tasks-page">
+  <!-- 顶部栏 - 完全重构 -->
+  <view class="topbar">
+    <!-- 左上角：年龄阶段选择（图形按钮） -->
+    <view class="stage-selector">
+      <view 
+        class="stage-graphic-btn stage-graphic-size {{stageId==='toddler'?'active':''}}" 
+        catchtap="setStage" 
+        data-id="toddler">
+        <image class="stage-graphic-bg" src="{{stageId==='toddler'? '/assets/icons/stage-pill-active.svg' : '/assets/icons/stage-pill.svg'}}" mode="aspectFill"/>
+        <text class="stage-graphic-text">幼儿(2~5)</text>
+      </view>
+
+      <view 
+        class="stage-graphic-btn stage-graphic-size {{stageId==='child'?'active':''}}" 
+        catchtap="setStage" 
+        data-id="child">
+        <image class="stage-graphic-bg" src="{{stageId==='child'? '/assets/icons/stage-pill-active.svg' : '/assets/icons/stage-pill.svg'}}" mode="aspectFill"/>
+        <text class="stage-graphic-text">少儿(6~12)</text>
+      </view>
+    </view>
+
+    <!-- 中间：标题 -->
+    <!-- 已移除顶部文案“今日任务” -->
+
+    <!-- 右上角：代币显示 -->
+    <view class="token-display">
+      <image class="token-icon" src="/assets/token.png" mode="aspectFit"/>
+      <text class="token-count">{{tokensHolding}}</text>
+    </view>
+  </view>
+
+  <!-- 主区域：上方可滚动任务大类，下方固定惩罚卡片 -->
+  <scroll-view class="cards-scroll cards-transform" scroll-y="true">
+    <!-- 删除提示文案（红色文本框）置于添加按钮上方 -->
+    <!-- 自定义任务添加按钮（置于列表顶部，位于顶部元素正下方） -->
+    <view class="add-card add-card-top" bindtap="openAddModal">+ 添加新任务</view>
+    <view class="delete-hint">（长按任务可删除）</view>
+
+    <block wx:for="{{displayCategories}}" wx:key="id" wx:for-item="cat">
+      <view class="card">
+        <view class="card-title">{{cat.title}}</view>
+        <view class="task-list">
+          <block wx:for="{{cat.tasks}}" wx:key="id" wx:for-item="task">
+            <view class="task-row task-row-transform {{deleteAnimateId===task.id?'fade-out':''}}">
+               <switch class="task-switch" checked="{{task.enabled}}" bindchange="onSwitchChange" data-cid="{{cat.id}}" data-name="{{task.name}}" data-id="{{task.id}}" />
+               <view class="info task-text-transform" bindtouchstart="onTouchStartTask" bindtouchend="onTouchEndTask" data-cid="{{cat.id}}" data-id="{{task.id}}" data-name="{{task.name}}">
+                 <view class="name task-name-transform">{{task.name}}</view>
+                 <view class="cond task-cond-transform">{{task.condition}}</view>
+               </view>
+               <view class="token task-token-transform"><image class="token-img" src="/assets/token.png" mode="aspectFit"/><text class="token-text token-text-transform">+{{task.token}}</text></view>
+               <button class="plus-btn plus-btn-transform" data-cid="{{cat.id}}" data-name="{{task.name}}" data-id="{{task.id}}" data-token="{{task.token}}" disabled="{{!task.enabled}}">
+                 <image class="plus-icon" src="/assets/addbutton.png" mode="aspectFit" catchtap="onPlusTap" data-cid="{{cat.id}}" data-name="{{task.name}}" data-id="{{task.id}}" data-token="{{task.token}}"/>
+               </button>
+               <view class="count count-transform" style="color: {{!task.enabled?'#aaa':'#333'}}">{{task.count}}次</view>
+             </view>
+           </block>
+        </view>
+      </view>
+    </block>
+
+    <view style="height: 160rpx"></view>
+  </scroll-view>
+
+  <!-- 惩罚卡片（固定在底部，点击触发弹窗） -->
+  <view class="penalty-fixed penalty-transform">
+    <view class="card penalty" bindtap="openPenaltyModal">
+      <view class="card-title">小小惩罚</view>
+      <view class="penalty-hint">点击查看惩罚项目</view>
+    </view>
+  </view>
+
+  <!-- 自定义任务弹窗 -->
+  <view class="modal-mask" wx:if="{{showAddModal}}" catchtap="closeAddModal" catchtouchmove="true">
+    <view class="modal add-modal" catchtap="stop">
+      <view class="modal-title">添加新任务</view>
+      <input class="modal-input add-input-transform" placeholder="任务名称" value="{{newTaskName}}" bindinput="onInputTaskName" />
+      <input class="modal-input add-input-transform" type="number" placeholder="完成一次获得的代币（正整数）" value="{{newTaskToken}}" bindinput="onInputTaskToken" />
+      <view class="modal-actions">
+        <button class="btn ok" bindtap="addCustomTask">保存</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 惩罚弹窗 -->
+  <view class="modal-mask penalty-modal" wx:if="{{showPenaltyModal}}" catchtap="closePenaltyModal" catchtouchmove="true">
+    <view class="modal" catchtap="stop">
+      <view class="modal-title">小小惩罚</view>
+      <view class="task-list">
+        <block wx:for="{{penaltyTasks}}" wx:key="action" wx:for-item="p">
+          <view class="penalty-task-row">
+            <switch class="task-switch" checked="{{p.enabled}}" bindchange="onSwitchChangePenalty" data-name="{{p.action}}" />
+            <view class="info">
+              <view class="name penalty-name-transform">{{p.action}}</view>
+            </view>
+            <view class="token penalty-token-transform"><image class="token-img" src="/assets/token.png" mode="aspectFit"/><text class="token-text">{{p.token}}</text></view>
+            <button class="plus-btn penalty-plus-transform" data-cid="penalty" data-name="{{p.action}}" data-token="{{p.token}}" disabled="{{!p.enabled}}">
+              <image class="plus-icon" src="/assets/addbutton.png" mode="aspectFit" catchtap="onPlusTap" data-cid="penalty" data-name="{{p.action}}" data-token="{{p.token}}"/>
+            </button>
+            <view class="count penalty-count-transform" style="color: {{!p.enabled?'#aaa':'#333'}}">{{p.count}}次</view>
+          </view>
+        </block>
+      </view>
+    </view>
++  </view>
+</view>

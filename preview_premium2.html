@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>兑换商店预览 · 高级方案 B | Velvet Candy Guild</title>
+  <style>
+    :root {
+      --bg-start: #1b0f1b;
+      --bg-end: #371b42;
+      --glass: rgba(255,255,255,0.08);
+      --glass-strong: rgba(255,255,255,0.16);
+      --primary: #ff6ec7;
+      --primary-dark: #d24fa6;
+      --accent: #7ae5ff;
+      --gold: #ffd479;
+      --text: #fff0fb;
+      --muted: #e5c9df;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(255,110,199,0.15) 0%, transparent 65%),
+                  linear-gradient(160deg, var(--bg-start), var(--bg-end));
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .topbar {
+      display:flex; align-items:center; justify-content:space-between;
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 22px; padding: 12px 16px; backdrop-filter: blur(14px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+    .stages { display:flex; gap:10px; }
+    .pill { padding:8px 14px; border-radius: 999px; color: var(--muted); border: 1px solid rgba(255,255,255,0.2); background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06)); }
+    .pill.active { color: var(--text); border-color: rgba(122,229,255,0.6); background: linear-gradient(180deg, rgba(122,229,255,0.35), rgba(255,255,255,0.08)); box-shadow: 0 6px 14px rgba(122,229,255,0.25); }
+    .tokens { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:14px; background: var(--glass); border: 1px solid rgba(255,255,255,0.18); }
+    .tokens .amount { font-weight: 700; color: var(--gold); }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 18px; }
+    .card {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px; padding: 16px; backdrop-filter: blur(12px);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.12);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 20px 32px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.16); }
+    .card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 12px; }
+    .name { font-size: 16px; font-weight: 600; letter-spacing: .2px; }
+    .cost { display:flex; align-items:center; gap:6px; color: var(--gold); font-weight:700; }
+    .icon { width: 64px; height: 64px; border-radius: 14px; background: linear-gradient(135deg, rgba(255,110,199,0.25), rgba(255,255,255,0.08)); border: 1px solid rgba(255,110,199,0.45); display:flex; align-items:center; justify-content:center; box-shadow: inset 0 6px 14px rgba(255,255,255,0.12), 0 8px 18px rgba(255,110,199,0.18); }
+    .btn {
+      appearance:none; border:none; cursor:pointer; color: #3b0a2f; font-weight:700; letter-spacing:.3px; padding:10px 14px; border-radius: 999px;
+      background:
+        radial-gradient(16px 10px at 70% 8px, rgba(255,255,255,0.55), transparent 60%),
+        linear-gradient(180deg, var(--primary), var(--primary-dark));
+      border: 1px solid rgba(255,255,255,0.26);
+      box-shadow: 0 8px 18px rgba(255,110,199,0.35), inset 0 1px 0 rgba(255,255,255,0.45);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(255,110,199,0.45), inset 0 1px 0 rgba(255,255,255,0.55); }
+    .btn:active { transform: translateY(0); }
+    .card-footer { display:flex; justify-content:flex-end; margin-top: 12px; }
+    .add-wrap { display:flex; justify-content:center; margin: 18px 0 4px; }
+    .add-btn { color: var(--accent); font-weight: 700; border: 1px dashed rgba(122,229,255,0.65); background: linear-gradient(180deg, rgba(122,229,255,0.22), rgba(122,229,255,0.06)); padding: 12px 16px; border-radius: 16px; box-shadow: 0 8px 18px rgba(122,229,255,0.18); cursor: pointer; transition: transform .15s ease; }
+    .add-btn:hover { transform: translateY(-2px); }
+    .token-img { width: 18px; height: 18px; }
+    @media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .container { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="stages">
+        <div class="pill active">幼儿</div>
+        <div class="pill">小学</div>
+        <div class="pill">初中</div>
+        <div class="pill">高中</div>
+      </div>
+      <div class="tokens">
+        <img class="token-img" src="assets/token.png" alt="token">
+        <span>当前代币</span>
+        <span class="amount">120</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="name">听新故事</div>
+          <div class="cost"><img class="token-img" src="assets/token.png" alt="token"> 10</div>
+        </div>
+        <div class="icon" aria-label="book icon">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 4h8a4 4 0 014 4v10H8a4 4 0 00-4 4V8a4 4 0 014-4z" fill="#ff6ec7" opacity="0.9"/>
+            <path d="M6 4c2 0 3 .8 4 1.6C11 6.4 12 7 14 7h4" stroke="#7ae5ff" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <div class="card-footer">
+          <button class="btn">兑换</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="name">玩桌游</div>
+          <div class="cost"><img class="token-img" src="assets/token.png" alt="token"> 15</div>
+        </div>
+        <div class="icon" aria-label="board icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="4" width="16" height="16" rx="3" fill="#ff6ec7" opacity="0.9"/>
+            <path d="M4 12h16M12 4v16" stroke="#d24fa6" stroke-width="1.5"/>
+            <circle cx="8" cy="8" r="1.6" fill="#ffd479"/>
+            <circle cx="16" cy="16" r="1.6" fill="#ffd479"/>
+          </svg>
+        </div>
+        <div class="card-footer">
+          <button class="btn">兑换</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="name">户外冒险</div>
+          <div class="cost"><img class="token-img" src="assets/token.png" alt="token"> 20</div>
+        </div>
+        <div class="icon" aria-label="camp icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 4l8 14H4l8-14z" fill="#ff6ec7" opacity="0.9"/>
+            <path d="M10 10l2 4m2-4l-2 4" stroke="#7ae5ff" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="card-footer">
+          <button class="btn">兑换</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="add-wrap">
+      <button class="add-btn">＋ 新增奖励</button>
+    </div>
+  </div>
+</body>
+</html>

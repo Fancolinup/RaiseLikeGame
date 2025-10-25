@@ -1,0 +1,87 @@
+<view class="page">
+  <!-- 顶部：左侧年龄阶段切换，右侧剩余代币数（与今日任务页一致的样式） -->
+  <view class="topbar">
+    <view class="stage-switch">
+      <view class="stage-graphic-btn stage-graphic-size {{stageId==='toddler'?'active':''}}" data-id="toddler" catchtap="onStageSwitch">
+        <image class="stage-graphic-bg" src="{{stageId==='toddler'? '/assets/icons/stage-pill-active.svg' : '/assets/icons/stage-pill.svg'}}" mode="aspectFill"/>
+        <text class="stage-graphic-text">幼儿</text>
+      </view>
+      <view class="stage-graphic-btn stage-graphic-size {{stageId==='child'?'active':''}}" data-id="child" catchtap="onStageSwitch">
+        <image class="stage-graphic-bg" src="{{stageId==='child'? '/assets/icons/stage-pill-active.svg' : '/assets/icons/stage-pill.svg'}}" mode="aspectFill"/>
+        <text class="stage-graphic-text">少儿</text>
+      </view>
+    </view>
+    <view class="token-display">
+      <image class="token-icon" src="/assets/token.png" mode="aspectFit"/>
+      <text class="token-count">{{tokensHolding}}</text>
+    </view>
+  </view>
+
+  <!-- 成长进度与30天热力图 -->
+   <view class="growth-module">
+    <view class="progress-header">
+      <text class="level-title" style="color: {{currentLevelColor}};">{{currentLevelTitle}}</text>
+    </view>
+    <view class="progress-row">
+      <view class="progress-bar progress-short">
+        <view class="progress-inner" style="width: {{progressPercent}}%;"></view>
+      </view>
+      <text class="progress-percent">{{progressPercent}}%</text>
+    </view>
+    <view class="progress-desc">经验值：{{levelProgressCurrent}} / {{levelProgressRequired}}</view>
+
+    <view class="heatmap">
+      <block wx:for="{{heatmapDays}}" wx:key="date">
+        <view class="dot {{item.colorClass}}"></view>
+      </block>
+    </view>
+    <view class="heatmap-summary">过去30天内，<text class="hm-excellent">优秀 {{summary.excellent}} 天</text>，<text class="hm-good">良好 {{summary.good}} 天</text>，<text class="hm-average">一般 {{summary.average}} 天</text></view>
+  </view>
+
+  <!-- 奖励列表区域 -->
+  <view class="rewards-grid">
+    <!-- 添加自定义奖励按钮置顶（列表最上方） -->
+    <view class="card add-card" catchtap="openAddModal">+ 添加新奖励</view>
+
+    <block wx:for="{{displayRewards}}" wx:key="key">
+      <view class="card reward glass">
+        <view class="card-bg"></view>
+        <view class="card-shine"></view>
+        <view class="card-body">
+          <view class="card-header">
+            <text class="reward-name">{{item.name}}</text>
+          </view>
+          <!-- 奖励类型徽章放置在右上角 -->
+          <text class="badge-type badge-{{item.typeEn}}">{{item.type}}</text>
+
+          <view class="card-content">{{item.content}}</view>
+          <!-- 价格信息与兑换按钮：按钮容器负责交互，内部居中展示数值与代币图片 -->
+          <view class="card-cost">
+            <view class="cost-info">
+              <view class="redeem-btn-wrap redeem-btn-size {{tokensHolding < item.costToken ? 'disabled' : ''}}" style="background:#1e88e5;" catchtap="onRedeemTap" data-key="{{item.key}}" data-name="{{item.name}}" data-type="{{item.type}}" data-cost="{{item.costToken}}">
+                <image class="redeem-btn-img" src="/assets/icons/stage-pill-active.svg" mode="aspectFill" style="background:#42a5f5;"/>
+                <view class="redeem-content">
+                  <text class="redeem-cost">{{item.costToken}}</text>
+                  <image class="redeem-token redeem-token-adjust" src="/assets/token.png" mode="aspectFit"/>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 添加奖励弹窗 -->
+  <view class="modal-mask" wx:if="{{showAddModal}}" catchtap="closeAddModal" catchtouchmove="true">
+    <view class="modal add-modal" catchtap="stop">
+      <view class="modal-title">添加新奖励</view>
+      <input class="modal-input add-input-transform" placeholder="奖励名称" value="{{newRewardName}}" bindinput="onInputRewardName"/>
+      <input class="modal-input add-input-transform" placeholder="奖励细节（非必填）" value="{{newRewardDetail}}" bindinput="onInputRewardDetail"/>
+      <input class="modal-input add-input-transform" type="number" placeholder="消耗代币数（正整数）" value="{{newRewardCost}}" bindinput="onInputRewardCost"/>
+      <view class="modal-actions">
+        <button class="btn ok" catchtap="confirmAddReward">保存</button>
+      </view>
+    </view>
+  </view>
+</view>

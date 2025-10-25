@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120" viewBox="0 0 400 120">
+  <defs>
+    <linearGradient id="pillGradActive" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#A8E6CF"/>
+      <stop offset="100%" stop-color="#7FD1AE"/>
+    </linearGradient>
+  </defs>
+  <!-- 移除描边，避免顶部/底部出现细线；通过更深的渐变区分选中态 -->
+  <rect x="0" y="0" width="400" height="120" rx="60" ry="60" fill="url(#pillGradActive)"/>
+</svg>

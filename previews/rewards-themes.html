@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>兑换奖励页·五种配色方案预览</title>
+  <style>
+    :root {
+      --charcoal: #0b0d10;
+      --text: #e6eaef;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; padding: 24px;
+      background: radial-gradient(1200px 600px at 20% 0%, #0f1216 0%, #08090b 50%, #050607 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    }
+    h1 { font-size: 22px; margin: 0 0 16px; letter-spacing: 0.5px; }
+    .desc { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    /* 统一卡片玻璃骨架 */
+    .card {
+      position: relative; border-radius: 16px; overflow: hidden; isolation: isolate;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      backdrop-filter: blur(10px) saturate(110%);
+      -webkit-backdrop-filter: blur(10px) saturate(110%);
+    }
+    .card .card-bg { position:absolute; inset:0; background: var(--glass-bg, rgba(255,255,255,0.06)); }
+    .card .card-shine { position:absolute; inset:-40% -10% auto -10%; height: 60%;
+      background: radial-gradient(50% 50% at 20% 20%, rgba(255,255,255,0.45), transparent 60%);
+      mix-blend-mode: screen; opacity: 0.55; }
+    .card .card-body { position: relative; padding: 16px; }
+    .card .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .name { font-weight: 700; font-size: 16px; letter-spacing: .3px; }
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px;
+      border:1px solid var(--tag-brd, rgba(255,255,255,0.28)); font-size:12px; color: var(--tag-fg, #16202a);
+      background: var(--tag-bg, linear-gradient(180deg, rgba(255,255,255,0.25), rgba(255,255,255,0.08)));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 0 0 4px rgba(0,0,0,0.02);
+    }
+    .content { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .actions { margin-top: 12px; display:flex; justify-content:flex-end; }
+    .pill {
+      --pillA: #0ea5e9; --pillB: #38bdf8;
+      position:relative; display:inline-flex; align-items:center; gap:6px; padding: 8px 14px; border-radius:999px;
+      color:#00131f; font-weight:700; letter-spacing:.2px; border:1px solid rgba(255,255,255,0.22);
+      background: linear-gradient(90deg, var(--pillA), var(--pillB));
+      box-shadow: 0 0 24px rgba(56,189,248,0.38), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+
+    /* 主题容器样式 */
+    .theme { position: relative; border-radius: 18px; padding: 18px; overflow: hidden; }
+    .theme .title { display:flex; align-items:center; gap:8px; margin-bottom: 14px; }
+    .theme .label { font-weight:800; font-size: 14px; padding:6px 10px; border-radius:12px; }
+    .theme .tip { color: var(--muted); font-size:12px; }
+    .theme .cards { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 860px) { .theme .cards { grid-template-columns: 1fr; } }
+
+    /* 方案一：Aurora Frost（极光冷白玻璃） */
+    .t-aurora { background: linear-gradient(180deg, #0e1116, #0a0c10); }
+    .t-aurora .label { background: linear-gradient(90deg, #a1c4fd, #c2e9fb); color: #0b2540; }
+    .t-aurora .card { border-color: rgba(255,255,255,0.22); }
+    .t-aurora .card .card-bg { background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); }
+    .t-aurora .pill { --pillA:#60a5fa; --pillB:#93c5fd; }
+
+    /* 方案二：Obsidian Ember（黑曜石·琥珀霓光） */
+    .t-obsidian { background: radial-gradient(1000px 400px at 80% -10%, rgba(255,153,0,0.08), transparent 60%), linear-gradient(180deg, #0a0c10, #08090b); }
+    .t-obsidian .label { background: linear-gradient(90deg, #ffb84d, #ff9f0f); color: #2a1800; }
+    .t-obsidian .card { border-color: rgba(255,187,102,0.32); box-shadow: 0 8px 30px rgba(255,153,0,0.15); }
+    .t-obsidian .card .card-bg { background: linear-gradient(180deg, rgba(255,179,71,0.12), rgba(255,179,71,0.04)); }
+    .t-obsidian .pill { --pillA:#0ea5e9; --pillB:#38bdf8; box-shadow: 0 0 28px rgba(0,153,255,0.35), inset 0 1px 0 rgba(255,255,255,0.35); }
+
+    /* 方案三：Sapphire Mist（蓝宝石薄雾） */
+    .t-sapphire { background: radial-gradient(900px 360px at 10% -10%, rgba(0,204,255,0.10), transparent 65%), linear-gradient(180deg, #0a0c10, #08090b); }
+    .t-sapphire .label { background: linear-gradient(90deg, #00d1ff, #4dd3ff); color: #002033; }
+    .t-sapphire .card { border-color: rgba(71,191,255,0.28); }
+    .t-sapphire .card .card-bg { background: linear-gradient(180deg, rgba(71,191,255,0.12), rgba(71,191,255,0.04)); }
+    .t-sapphire .pill { --pillA:#22d3ee; --pillB:#67e8f9; }
+
+    /* 方案四：Verdant Glass（翠绿雾玻） */
+    .t-verdant { background: radial-gradient(900px 360px at 90% -20%, rgba(71,255,190,0.10), transparent 65%), linear-gradient(180deg, #0a0c10, #08090b); }
+    .t-verdant .label { background: linear-gradient(90deg, #2af598, #009efd); color:#00251c; }
+    .t-verdant .card { border-color: rgba(71,255,190,0.30); }
+    .t-verdant .card .card-bg { background: linear-gradient(180deg, rgba(71,255,190,0.12), rgba(71,255,190,0.04)); }
+    .t-verdant .pill { --pillA:#34d399; --pillB:#10b981; }
+
+    /* 方案五：Rose Quartz Glow（玫瑰石英微光） */
+    .t-rose { background: radial-gradient(900px 360px at 15% -20%, rgba(255,120,180,0.12), transparent 65%), linear-gradient(180deg, #0a0c10, #08090b); }
+    .t-rose .label { background: linear-gradient(90deg, #ff9a9e, #fecfef); color:#3b0a17; }
+    .t-rose .card { border-color: rgba(255,160,200,0.30); }
+    .t-rose .card .card-bg { background: linear-gradient(180deg, rgba(255,160,200,0.12), rgba(255,160,200,0.05)); }
+    .t-rose .pill { --pillA:#fb7185; --pillB:#f472b6; }
+
+    /* 奖励类型徽章配色预览（与小程序样式一致） */
+    .tagbar { display:flex; flex-wrap: wrap; gap:8px; margin: 10px 0 4px; }
+    .tag { padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid rgba(255,255,255,0.35); }
+    .tag.零食 { color:#3b2200; background: linear-gradient(180deg, rgba(255,179,71,0.28), rgba(255,179,71,0.08)); border-color: rgba(255,179,71,0.45); }
+    .tag.书籍 { color:#001b2e; background: linear-gradient(180deg, rgba(71,191,255,0.28), rgba(71,191,255,0.08)); border-color: rgba(71,191,255,0.45); }
+    .tag.外出 { color:#00261a; background: linear-gradient(180deg, rgba(71,255,190,0.28), rgba(71,255,190,0.08)); border-color: rgba(71,255,190,0.45); }
+    .tag.娱乐 { color:#24003b; background: linear-gradient(180deg, rgba(208,71,255,0.30), rgba(208,71,255,0.10)); border-color: rgba(208,71,255,0.50); }
+    .tag.自定义 { color:#2e2e2e; background: linear-gradient(180deg, rgba(255,255,255,0.20), rgba(255,255,255,0.06)); border-color: rgba(255,255,255,0.35); }
+
+    .watermark { position:fixed; right:12px; bottom:10px; color:rgba(255,255,255,0.35); font-size:11px; }
+  </style>
+</head>
+<body>
+  <h1>兑换奖励页·五种配色方案预览</h1>
+  <div class="desc">采用半透明、毛玻璃与渐变霓光的现代审美。每个主题包含若干“奖励卡片”与价格胶囊按钮，便于比对风格与层次。</div>
+
+  <div class="grid">
+    <!-- Aurora Frost -->
+    <section class="theme t-aurora">
+      <div class="title"><span class="label">Aurora Frost</span><span class="tip">冷白与淡蓝的极光玻璃质感</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">新书一册</div><div class="badge">成本 12 代币</div></div>
+            <div class="content">阅读与亲子共读时间。</div>
+            <div class="tagbar"><span class="tag 书籍">书籍</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">冰淇淋</div><div class="badge">成本 8 代币</div></div>
+            <div class="content">一份小甜品。</div>
+            <div class="tagbar"><span class="tag 零食">零食</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Obsidian Ember -->
+    <section class="theme t-obsidian">
+      <div class="title"><span class="label">Obsidian Ember</span><span class="tip">黑曜石底色，琥珀霓光强调</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">周末外出</div><div class="badge">成本 25 代币</div></div>
+            <div class="content">户外活动或短途出游。</div>
+            <div class="tagbar"><span class="tag 外出">外出</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">家庭游戏夜</div><div class="badge">成本 10 代币</div></div>
+            <div class="content">桌游或互动游戏时光。</div>
+            <div class="tagbar"><span class="tag 娱乐">娱乐</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sapphire Mist -->
+    <section class="theme t-sapphire">
+      <div class="title"><span class="label">Sapphire Mist</span><span class="tip">蓝宝石渐变与薄雾玻璃</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">动画时间</div><div class="badge">成本 6 代币</div></div>
+            <div class="content">观看一集动画片。</div>
+            <div class="tagbar"><span class="tag 娱乐">娱乐</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">读绘本</div><div class="badge">成本 8 代币</div></div>
+            <div class="content">亲子共读绘本时间。</div>
+            <div class="tagbar"><span class="tag 书籍">书籍</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verdant Glass -->
+    <section class="theme t-verdant">
+      <div class="title"><span class="label">Verdant Glass</span><span class="tip">翠绿与清澈的自然玻璃</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">郊游</div><div class="badge">成本 20 代币</div></div>
+            <div class="content">公园或者自然步道。</div>
+            <div class="tagbar"><span class="tag 外出">外出</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">果盘</div><div class="badge">成本 7 代币</div></div>
+            <div class="content">健康小零食组合。</div>
+            <div class="tagbar"><span class="tag 零食">零食</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rose Quartz Glow -->
+    <section class="theme t-rose">
+      <div class="title"><span class="label">Rose Quartz Glow</span><span class="tip">温柔粉调与石英光泽</span></div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">亲子手工</div><div class="badge">成本 9 代币</div></div>
+            <div class="content">一起完成一个小手工。</div>
+            <div class="tagbar"><span class="tag 自定义">自定义</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-bg"></div><div class="card-shine"></div>
+          <div class="card-body">
+            <div class="header"><div class="name">甜品券</div><div class="badge">成本 10 代币</div></div>
+            <div class="content">可兑换任意一份甜品。</div>
+            <div class="tagbar"><span class="tag 零食">零食</span></div>
+            <div class="actions"><div class="pill">兑换</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="watermark">RaiseLikeGame · Rewards Theme Preview</div>
+</body>
+</html>
