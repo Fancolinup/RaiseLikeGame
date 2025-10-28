@@ -207,7 +207,7 @@ async function writeGoodsCache(cat_id, channel_type, items, source, search_id) {
   const date_key = todayKey();
   const docId = `${cat_id}_${date_key}`;
   const payload = {
-    _id: docId,
+    // NOTE: Do NOT include _id in payload when using doc(docId).set()
     cat_id,
     channel_type,
     date_key,
@@ -300,13 +300,14 @@ exports.main = async (event, context) => {
     configCats = event.cat_ids.map(Number).filter(n => Number.isFinite(n));
   }
 
-  // 批次与偏移：定时触发时自动识别 6 点批次1（offset=0），8 点批次2（offset=50）；手动触发默认批次1，可用 event.batch 指定 1 或 2
+  // 批次与偏移：定时触发时自动识别 13 点批次1（offset=0），14 点批次2（offset=50）；手动触发默认批次1，可用 event.batch 指定 1 或 2
   const now = new Date();
-  const hour = now.getHours();
+  const SH_HOUR = (now.getUTCHours() + 8) % 24; // Asia/Shanghai hour derived from UTC to avoid server timezone differences
+  console.log('[pddDailyCacheBuild] timer hour detect', { is_timer: IS_TIMER, local_hour: now.getHours(), utc_hour: now.getUTCHours(), sh_hour: SH_HOUR });
   let BATCH = Number(event.batch);
   if (!(BATCH === 1 || BATCH === 2)) {
     if (IS_TIMER) {
-      BATCH = (hour === 6) ? 1 : (hour === 8) ? 2 : 1;
+      BATCH = (SH_HOUR === 13) ? 1 : (SH_HOUR === 14) ? 2 : 1;
     } else {
       BATCH = 1;
     }
@@ -315,7 +316,7 @@ exports.main = async (event, context) => {
   const limit = 50; // 单个 cat_id 固定 50 条
   const OFFSET = (BATCH === 2 ? 50 : 0);
   const SKIP_NETWORK = !!event.skip_network;
-  const SKIP_PROMO = SKIP_NETWORK ? true : !!event.skip_promo;
+  const SKIP_PROMO = SKIP_NETWORK ? true : (IS_TIMER && (SH_HOUR === 13 || SH_HOUR === 14)) ? true : !!event.skip_promo;
   const REUSE_LAST = !!event.reuse_last;
   const MOCK = !!event.mock;
   const MOCK_COUNT = Number(event.mock_count || 20);

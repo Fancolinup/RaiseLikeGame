@@ -1,14 +1,25 @@
 {
   "permissions": {
     "openapi": [
-    ],
-    "triggers": [],
-    "timeout": 15,
-    "envVariables": {
-      "PDD_CLIENT_ID": "",
-      "PDD_CLIENT_SECRET": "",
-      "PDD_PID": ""
+    ]
+  },
+  "timeout": 30,
+  "envVariables": {
+    "PDD_CLIENT_ID": "",
+    "PDD_CLIENT_SECRET": "",
+    "PDD_PID": ""
+  },
+  "runtime": "Nodejs16",
+  "triggers": [
+    {
+      "name": "pddGenPromotionUrlAfternoon",
+      "type": "timer",
+      "config": "0 0 12,13 * * * *"
     },
-    "runtime": "Nodejs16"
-  }
+    {
+      "name": "pddGenPromotionUrlRetry",
+      "type": "timer",
+      "config": "0 */10 * * * * *"
+    }
+  ]
 }
