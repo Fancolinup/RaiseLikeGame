@@ -32,7 +32,7 @@
 
     <view class="heatmap">
       <block wx:for="{{heatmapDays}}" wx:key="date">
-        <view class="dot {{item.colorClass}}"></view>
+        <view class="dot {{item.colorClass}} {{!hasUserData ? 'dot-hollow' : ''}}"></view>
       </block>
     </view>
     <view class="heatmap-summary">过去30天内，<text class="hm-excellent">优秀 {{summary.excellent}} 天</text>，<text class="hm-good">良好 {{summary.good}} 天</text>，<text class="hm-average">一般 {{summary.average}} 天</text></view>

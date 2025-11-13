@@ -356,6 +356,7 @@
 .progress-desc { margin-top: 6rpx; font-size: 18rpx; color: #666; text-align: right; }
 .heatmap { margin-top: 12rpx; display: grid; grid-template-columns: repeat(10, 1fr); gap: 10rpx; }
 .dot { width: 20rpx; height: 20rpx; border-radius: 50%; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.12); }
+.dot-hollow { background: transparent !important; border: 2rpx solid rgba(0,0,0,0.25); }
 .dot-red { background: #ff4d4f; }
 .dot-yellow { background: #fadb14; }
 .dot-green { background: #52c41a; }

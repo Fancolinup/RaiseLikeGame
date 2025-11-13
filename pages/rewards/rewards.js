@@ -20,7 +20,8 @@ Page({
     currentLevelTitle: '',
     currentLevelColor: '#1f2d3d',
     heatmapDays: [], // [{ date, colorClass }]
-    summary: { excellent: 0, good: 0, average: 0 }
+    summary: { excellent: 0, good: 0, average: 0 },
+    hasUserData: true
   },
 
   onLoad() {
@@ -55,6 +56,7 @@ Page({
     const levelsMod = require('../../data/levels_v2.js'); // runtime load to avoid stale cache
     const { LEVELS, getLevelByExp, CONFIG_VERSION } = levelsMod;
     let currentExp = points.getTotalPoints();
+    const hasUserData = Number(currentExp) > 0;
 
     const curLevel = getLevelByExp(currentExp);
     // 以经验区间直接定位当前等级索引，避免因标题匹配导致的错位
@@ -101,7 +103,8 @@ Page({
       currentExp,
       nextLevelExp: targetExp,
       levelProgressCurrent,
-      levelProgressRequired
+      levelProgressRequired,
+      hasUserData
     });
   },
 

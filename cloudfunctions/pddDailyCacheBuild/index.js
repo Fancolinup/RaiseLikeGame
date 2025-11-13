@@ -106,7 +106,7 @@ async function fetchCatOnce(cat_id, channel_type, limit, clientId, clientSecret,
   if (resp.error_response) {
     console.warn('[pddDailyCacheBuild] recommend error_response', resp.error_response);
     const page = Math.floor(offset / limit) + 1;
-    const searchBiz = { pid, cat_id, page, page_size: limit };
+    const searchBiz = { pid, cat_id, page, page_size: limit, with_goods_sign: true };
     console.log('[pddDailyCacheBuild] fallback search (error_response)', { cat_id, page, page_size: limit });
     const searchResp = await callPddRetry('pdd.ddk.goods.search', searchBiz, clientId, clientSecret, 1);
     if (searchResp.error || searchResp.error_response) {
@@ -123,8 +123,8 @@ async function fetchCatOnce(cat_id, channel_type, limit, clientId, clientSecret,
   let goods = Array.isArray(data) ? data : (data && (data.list || data.goods_list || data.goods_info_list) || []);
   if (!goods || goods.length === 0) {
     const page = Math.floor(offset / limit) + 1;
-    const searchBiz = { pid, cat_id, page, page_size: limit };
-    console.log('[pddDailyCacheBuild] fallback search (empty)', { cat_id, page, page_size: limit });
+    const searchBiz = { pid, cat_id, page, page_size: limit, with_goods_sign: true };
+    console.log('[pddDailyCacheBuild] fallback search (empty)', { cat_id, page, page_size: limit, offset });
     const searchResp = await callPddRetry('pdd.ddk.goods.search', searchBiz, clientId, clientSecret, 1);
     if (searchResp.error || searchResp.error_response) {
       console.warn('[pddDailyCacheBuild] search failed', searchResp.error || (searchResp.error_response && searchResp.error_response.error_msg));
@@ -136,7 +136,23 @@ async function fetchCatOnce(cat_id, channel_type, limit, clientId, clientSecret,
     const search_id = (searchData && searchData.search_id) || searchResp.search_id || null;
     return { source: 'search', items, search_id };
   }
-  const items = simplifyGoodsList(goods);
+  let items = simplifyGoodsList(goods);
+  // 新增：当推荐结果缺少 goods_sign 时，补打一轮 search 以回填 goods_sign（保持相同分页窗口）
+  const missingSignCount = items.reduce((acc, it) => acc + (it.goods_sign ? 0 : 1), 0);
+  if (missingSignCount > 0) {
+    const page = Math.floor(offset / limit) + 1;
+    const searchBiz = { pid, cat_id, page, page_size: limit, with_goods_sign: true };
+    console.log('[pddDailyCacheBuild] complement search to fill goods_sign', { cat_id, page, page_size: limit, missingSignCount });
+    const searchResp = await callPddRetry('pdd.ddk.goods.search', searchBiz, clientId, clientSecret, 1);
+    if (!searchResp.error && !searchResp.error_response) {
+      const searchData = searchResp.goods_search_response || searchResp;
+      const sgoods = (searchData && (searchData.goods_list || searchData.list || searchData.goods_info_list)) || [];
+      const id2sign = new Map((Array.isArray(sgoods) ? sgoods : []).map(g => [g.goods_id, g.goods_sign]));
+      items = items.map(it => (it.goods_sign ? it : { ...it, goods_sign: id2sign.get(it.goods_id) || it.goods_sign }));
+    } else {
+      console.warn('[pddDailyCacheBuild] complement search failed', searchResp.error || (searchResp.error_response && searchResp.error_response.error_msg));
+    }
+  }
   const search_id = (data && data.search_id) || resp.search_id || null;
   return { source: 'recommend', items, search_id };
 }
@@ -164,6 +180,7 @@ async function upsertPromo(goods_sign, pid, promo) {
         we_app_info: promo.we_app_info || null,
         weixin_short_link: promo.weixin_short_link || null,
         schema_url: promo.schema_url || null,
+        we_app_web_view_url: promo.we_app_web_view_url || null,
         error: promo.code !== 200 ? (promo.message || promo.error_code || 'unknown') : null,
       }
     });
@@ -172,6 +189,33 @@ async function upsertPromo(goods_sign, pid, promo) {
   }
 }
 
+async function callGenPromotionUrlWithPlatformTimeoutRetry(data, maxAttempts = 5, delayMs = 5000) {
+  let attempt = 1;
+  // 保证入参与原始请求一致：每次重试都使用同一 data
+  while (true) {
+    try {
+      const r = await cloud.callFunction({ name: 'pddGenPromotionUrl', data });
+      const res = r && r.result ? r.result : null;
+      // 平台3s超时有可能作为“成功响应但携带错误JSON”返回
+      if (res && typeof res === 'object' && res.statusCode === 433) {
+        if (attempt >= maxAttempts) return res;
+        await new Promise(s => setTimeout(s, delayMs));
+        attempt++;
+        continue;
+      }
+      return res;
+    } catch (e) {
+      const msg = String((e && e.message) || e || '');
+      const isPlatformTimeout = msg.includes('timed out') || msg.includes('3 seconds') || msg.includes('statusCode') && msg.includes('433');
+      if (isPlatformTimeout && attempt < maxAttempts) {
+        await new Promise(s => setTimeout(s, delayMs));
+        attempt++;
+        continue;
+      }
+      throw e;
+    }
+  }
+}
 async function generatePromotionsIfNeeded(goodsSigns, pid) {
   const unique = Array.from(new Set(goodsSigns.filter(Boolean)));
   const existing = await getExistingPromos(unique);
@@ -182,9 +226,8 @@ async function generatePromotionsIfNeeded(goodsSigns, pid) {
     const batch = toGen.slice(i, i + batchSize);
     await Promise.all(batch.map(async (gs) => {
       try {
-        const r = await cloud.callFunction({ name: 'pddGenPromotionUrl', data: { goods_sign: gs } });
-        const result = (r && r.result) ? r.result : { code: 500, message: 'no result' };
-        await upsertPromo(gs, pid, result);
+        const result = await callGenPromotionUrlWithPlatformTimeoutRetry({ goods_sign: gs }, 5, 5000);
+        await upsertPromo(gs, pid, result || { code: 500, message: 'no result' });
       } catch (e) {
         console.warn('[pddDailyCacheBuild] promo call failed', gs, e);
         await upsertPromo(gs, pid, { code: 500, message: e.message });
@@ -379,7 +422,8 @@ exports.main = async (event, context) => {
         const seen = new Set(base.map(it => it.goods_sign).filter(Boolean));
         const append = [];
         for (const it of r.items) {
-          const key = it.goods_sign || `${it.goods_id}`;
+          const key = it.goods_sign;
+          if (!key) continue;
           if (!seen.has(key)) {
             seen.add(key);
             append.push(it);

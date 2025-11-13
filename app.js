@@ -4,8 +4,8 @@ App({
       console.warn('wx.cloud not available, please upgrade WeChat Base Library');
     } else {
       try {
-        wx.cloud.init({ env: 'cloud1-7g8znuq6511c9cb4', traceUser: true });
-        console.log('Cloud initialized with env: cloud1-7g8znuq6511c9cb4');
+        wx.cloud.init({ env: 'cloud1-0gtcqy0r70eb1964', traceUser: true });
+        console.log('Cloud initialized with env: cloud1-0gtcqy0r70eb1964');
       } catch (e) {
         console.warn('Cloud init failed:', e);
       }

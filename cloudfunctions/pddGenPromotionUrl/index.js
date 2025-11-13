@@ -43,10 +43,11 @@ function callPdd(method, biz, clientId, clientSecret) {
   const postData = querystring.stringify(signedAll);
 
   // 打印完整请求报文（包含签名），用于联调排查
-  console.log('[pddGenPromotionUrl] request payload', {
-    params: signedAll,
-    body_preview: postData.length > 2048 ? (postData.slice(0, 2048) + '...') : postData,
-  });
+  // 为了精简日志，这里移除请求报文的长日志输出
+  // console.log('[pddGenPromotionUrl] request payload', {
+  //   params: signedAll,
+  //   body_preview: postData.length > 2048 ? (postData.slice(0, 2048) + '...') : postData,
+  // });
 
   return new Promise((resolve) => {
     const req = https.request(GATEWAY_URL, {
@@ -113,6 +114,7 @@ async function upsertPromo(goods_sign, pid, promo) {
         we_app_info: promo.we_app_info || null,
         weixin_short_link: promo.weixin_short_link || null,
         schema_url: promo.schema_url || null,
+        we_app_web_view_url: promo.we_app_web_view_url || null,
         error: promo.code !== 200 ? (promo.message || promo.error_code || 'unknown') : null,
       }
     });
@@ -120,7 +122,7 @@ async function upsertPromo(goods_sign, pid, promo) {
     console.warn('[pddGenPromotionUrl] upsert promo failed', goods_sign, e);
   }
 }
-// 简单的重试队列：超时则10分钟后重试，最多3次
+// 简单的重试队列：超时则5秒后重试，最多5次
 async function enqueueRetry(type, payload, attempt = 1, delayMinutes = 10) {
   try {
     await db.collection('pdd_retry_queue').add({
@@ -142,16 +144,16 @@ async function runRetryTask(doc, CLIENT_ID, CLIENT_SECRET, PID) {
   const type = doc.type;
   const payload = doc.payload || {};
   if (type === 'generate_promo') {
-    const goods_signs = Array.isArray(payload.goods_signs) ? payload.goods_signs.filter(Boolean).slice(0, 50) : [];
+    const goods_signs = Array.isArray(payload.goods_signs) ? payload.goods_signs.filter(Boolean).slice(0, 20) : [];
     if (!goods_signs.length) return;
     const biz = {
       p_id: PID,
       goods_sign_list: JSON.stringify(goods_signs),
-      generate_we_app: 1,
-      generate_short_url: 1,
-      generate_schema_url: 0,
-      generate_app: 0,
-      generate_authority_url: 0,
+      generate_we_app: true,
+      generate_short_url: true,
+      generate_schema_url: false,
+      generate_app: false,
+      generate_authority_url: false,
     };
     const { response: resp } = await callPdd('pdd.ddk.goods.promotion.url.generate', biz, CLIENT_ID, CLIENT_SECRET);
     if (resp && resp.error && String(resp.error).includes('timeout')) {
@@ -163,35 +165,49 @@ async function runRetryTask(doc, CLIENT_ID, CLIENT_SECRET, PID) {
     }
     const data = resp.goods_promotion_url_generate_response || resp;
     const list = (data && (Array.isArray(data.goods_promotion_url_list) ? data.goods_promotion_url_list : (Array.isArray(data.url_list) ? data.url_list : []))) || [];
+    const promos = [];
     for (let i = 0; i < goods_signs.length; i++) {
       const entry = list[i] || {};
       const gs = entry.goods_sign || goods_signs[i];
       const we_app_info = entry.we_app_info || null;
       const weixin_short_link = entry.weixin_short_link || null;
       const schema_url = entry.schema_url || entry.app_h5_url || entry.we_app_web_view_url || entry.mobile_url || entry.url || null;
-      await upsertPromo(gs, PID, { code: 200, we_app_info, weixin_short_link, schema_url });
+      const we_app_web_view_url = entry.we_app_web_view_url || null;
+      promos.push({ goods_sign: gs, pid: PID, promo: { code: 200, we_app_info, weixin_short_link, schema_url, we_app_web_view_url } });
     }
-    console.log('[pddGenPromotionUrl] retry task succeed', { type, count: goods_signs.length });
+    await enqueueRetry('upsert_promos', { promos }, 1, 1);
+    // 精简重试任务成功日志
+    // console.log('[pddGenPromotionUrl] retry task succeed (enqueued upsert)', { type, count: goods_signs.length });
     return;
   } else if (type === 'read_and_generate') {
-    // 重新读取并生成第一批或第二批（依据当前上海时区小时）
+    // 重新读取并按半小时桶轮转选择20个
     const now = new Date();
-    const SH_HOUR = (now.getUTCHours() + 8) % 24;
     const allSigns = await readTodayGoodsSigns();
     const uniq = Array.from(new Set(allSigns));
     let selectedSigns = [];
-    if (SH_HOUR === 18) selectedSigns = uniq.slice(0, 50);
-    else if (SH_HOUR === 19) selectedSigns = uniq.slice(50, 100);
-    else selectedSigns = uniq.slice(0, 50);
+    const windowSize = 20;
+    const total = uniq.length;
+    if (total <= windowSize) {
+      selectedSigns = uniq.slice(0, windowSize);
+    } else {
+      const bucketIndex = Math.floor((((now.getUTCHours() + 8) % 24) * 60 + now.getUTCMinutes()) / 30);
+      const offset = (bucketIndex * windowSize) % total;
+      const end = offset + windowSize;
+      if (end <= total) {
+        selectedSigns = uniq.slice(offset, end);
+      } else {
+        selectedSigns = uniq.slice(offset).concat(uniq.slice(0, end - total));
+      }
+    }
     if (!selectedSigns.length) return;
     const biz = {
       p_id: PID,
       goods_sign_list: JSON.stringify(selectedSigns),
-      generate_we_app: 1,
-      generate_short_url: 1,
-      generate_schema_url: 0,
-      generate_app: 0,
-      generate_authority_url: 0,
+      generate_we_app: true,
+      generate_short_url: true,
+      generate_schema_url: false,
+      generate_app: false,
+      generate_authority_url: false,
     };
     const { response: resp } = await callPdd('pdd.ddk.goods.promotion.url.generate', biz, CLIENT_ID, CLIENT_SECRET);
     if (resp && resp.error && String(resp.error).includes('timeout')) {
@@ -202,15 +218,19 @@ async function runRetryTask(doc, CLIENT_ID, CLIENT_SECRET, PID) {
     }
     const data = resp.goods_promotion_url_generate_response || resp;
     const list = (data && (Array.isArray(data.goods_promotion_url_list) ? data.goods_promotion_url_list : (Array.isArray(data.url_list) ? data.url_list : []))) || [];
+    const promos = [];
     for (let i = 0; i < selectedSigns.length; i++) {
       const entry = list[i] || {};
       const gs = entry.goods_sign || selectedSigns[i];
       const we_app_info = entry.we_app_info || null;
       const weixin_short_link = entry.weixin_short_link || null;
       const schema_url = entry.schema_url || entry.app_h5_url || entry.we_app_web_view_url || entry.mobile_url || entry.url || null;
-      await upsertPromo(gs, PID, { code: 200, we_app_info, weixin_short_link, schema_url });
+      const we_app_web_view_url = entry.we_app_web_view_url || null;
+      promos.push({ goods_sign: gs, pid: PID, promo: { code: 200, we_app_info, weixin_short_link, schema_url, we_app_web_view_url } });
     }
-    console.log('[pddGenPromotionUrl] retry task succeed', { type, count: selectedSigns.length });
+    await enqueueRetry('upsert_promos', { promos }, 1, 1);
+    // 精简重试任务成功日志
+    // console.log('[pddGenPromotionUrl] retry task succeed (enqueued upsert)', { type, count: selectedSigns.length });
     return;
   }
 }
@@ -226,9 +246,9 @@ async function processRetryQueue(CLIENT_ID, CLIENT_SECRET, PID) {
         await db.collection('pdd_retry_queue').doc(doc._id).remove();
       } catch (e) {
         const attempt = (doc.attempt || 1) + 1;
-        if (String(e.message || e).includes('timeout') && attempt <= 3) {
+        if (String(e.message || e).includes('timeout') && attempt <= 5) {
           await db.collection('pdd_retry_queue').doc(doc._id).update({
-            data: { attempt, next_run_ts: nowTs + 10 * 60 * 1000, updated_at: nowTs }
+            data: { attempt, next_run_ts: nowTs + 5 * 1000, updated_at: nowTs }
           });
         } else {
           await db.collection('pdd_retry_queue').doc(doc._id).update({
@@ -256,6 +276,9 @@ exports.main = async (event, context) => {
   const single_goods_sign = (event.goods_sign || '').trim();
   const goods_signs_input = Array.isArray(event.goods_signs) ? event.goods_signs.filter(Boolean) : null;
   const search_id = event.search_id || '';
+  const ev = event || {};
+  const defer_upsert = true; // 默认异步落库，无需传参
+  const force_direct_upsert = ev.upsert === true;
   // 平台模式：不传 custom_parameters，避免用户被授权备案为推手
   // const CUSTOM_PARAMETERS = (env.PDD_CUSTOM_PARAMETERS || '').trim(); // 禁用：无条件不传
 
@@ -263,34 +286,37 @@ exports.main = async (event, context) => {
   const now = new Date();
   const SH_HOUR = (now.getUTCHours() + 8) % 24;
   const IS_TIMER = !event || Object.keys(event).length === 0 || event.__timer === true;
+  const SEC = now.getUTCSeconds();
 
-  console.log('[pddGenPromotionUrl] env', {
-    hasClientId,
-    hasClientSecret,
-    hasPid,
-    pid_last4: PID ? String(PID).slice(-4) : null,
-    // includeCustomParameters: !!CUSTOM_PARAMETERS,
-    // customParametersPreview: CUSTOM_PARAMETERS ? (CUSTOM_PARAMETERS.length > 120 ? (CUSTOM_PARAMETERS.slice(0, 120) + '...') : CUSTOM_PARAMETERS) : null,
-  });
+  // 精简环境日志，避免不必要的开销
+  // console.log('[pddGenPromotionUrl] env', {
+  //   hasClientId,
+  //   hasClientSecret,
+  //   hasPid,
+  //   pid_last4: PID ? String(PID).slice(-4) : null,
+  // });
 
   if (!CLIENT_ID || !CLIENT_SECRET || !PID) {
     return { code: 400, message: 'PDD secrets not configured in cloud env' };
   }
 
-  // 若为定时触发且当前不在18/19点，则仅处理重试队列后直接返回，避免每10分钟触发器进行常规转链
-  if (IS_TIMER && SH_HOUR !== 18 && SH_HOUR !== 19 && !goods_signs_input && !single_goods_sign) {
-    console.log('[pddGenPromotionUrl] skip normal generation on retry tick', { sh_hour: SH_HOUR });
+  // 若为定时触发且为“10分钟重试tick（秒=0）”，且无手动输入，则仅处理重试队列后直接返回，避免该tick进行常规转链
+  if (IS_TIMER && SEC === 0 && !goods_signs_input && !single_goods_sign) {
+    // 精简定时跳过日志
+    // console.log('[pddGenPromotionUrl] skip normal generation on retry tick', { sec: SEC });
     return { code: 200, message: 'retry tick processed' };
   }
 
   // 组装批量待转链的 goods_sign 列表
   let selectedSigns = [];
   if (goods_signs_input && goods_signs_input.length) {
-    selectedSigns = goods_signs_input.slice(0, 50);
-    console.log('[pddGenPromotionUrl] manual batch select', { count: selectedSigns.length });
+    selectedSigns = goods_signs_input.slice(0, 20);
+    // 精简批量选择日志
+    // console.log('[pddGenPromotionUrl] manual batch select', { count: selectedSigns.length });
   } else if (single_goods_sign) {
     selectedSigns = [single_goods_sign];
-    console.log('[pddGenPromotionUrl] single select');
+    // 精单条选择日志
+    // console.log('[pddGenPromotionUrl] single select');
   } else {
     // 读取今日商品，设置2秒保护超时，便于进行10分钟重试
     let allSigns;
@@ -301,16 +327,29 @@ exports.main = async (event, context) => {
       ]);
     } catch (e) {
       if (String(e.message || e).includes('timeout')) {
-        await enqueueRetry('read_and_generate', { reason: 'read_today_signs_timeout' });
-        return { code: 202, message: 'readTodayGoodsSigns timeout, scheduled retry in 10min' };
+        await enqueueRetry('read_and_generate', { reason: 'read_today_signs_timeout' }, 1, 0.0833);
+        return { code: 202, message: 'readTodayGoodsSigns timeout, scheduled retry in 5s' };
       }
       throw e;
     }
     const uniq = Array.from(new Set(allSigns));
-    if (SH_HOUR === 18) selectedSigns = uniq.slice(0, 50);
-    else if (SH_HOUR === 19) selectedSigns = uniq.slice(50, 100);
-    else selectedSigns = uniq.slice(0, 50);
-    console.log('[pddGenPromotionUrl] timer batch select', { sh_hour: SH_HOUR, size: selectedSigns.length });
+    // 半小时桶轮转：每次取20个窗口，offset按当天分钟/30计算并取模
+    const bucketIndex = Math.floor((((now.getUTCHours() + 8) % 24) * 60 + now.getUTCMinutes()) / 30);
+    const windowSize = 20;
+    const total = uniq.length;
+    if (total <= windowSize) {
+      selectedSigns = uniq.slice(0, windowSize);
+    } else {
+      const offset = (bucketIndex * windowSize) % total;
+      const end = offset + windowSize;
+      if (end <= total) {
+        selectedSigns = uniq.slice(offset, end);
+      } else {
+        selectedSigns = uniq.slice(offset).concat(uniq.slice(0, end - total));
+      }
+    }
+    // 精简定时批量选择日志
+    // console.log('[pddGenPromotionUrl] timer batch select (30min)', { size: selectedSigns.length });
   }
 
   if (!selectedSigns.length) {
@@ -322,36 +361,37 @@ exports.main = async (event, context) => {
     // 仅使用 goods_sign_list（官方已下线 goods_id）
     goods_sign_list: JSON.stringify(selectedSigns),
     search_id: search_id || undefined,
-    // 布尔开关使用 1/0，避免布尔解析差异导致签名不一致
-    generate_we_app: 1,
-    generate_short_url: 1,
-    generate_schema_url: 0,
-    generate_app: 0,
+    // 改用布尔 true/false，满足微信端实测要求
+    generate_we_app: true,
+    generate_short_url: true,
+    generate_schema_url: false,
+    generate_app: false,
     // 强制关闭生成备案链接
-    generate_authority_url: 0,
+    generate_authority_url: false,
   };
   // 不追加 custom_parameters（平台模式）
   // if (CUSTOM_PARAMETERS) {
   //   biz.custom_parameters = CUSTOM_PARAMETERS;
   // }
 
-  console.log('[pddGenPromotionUrl] request', { method: 'pdd.ddk.goods.promotion.url.generate', biz });
-  // 记录用于签名的键集合与签名值（不包含密钥本身）
-  const pubPreview = { type: 'pdd.ddk.goods.promotion.url.generate', data_type: 'JSON', timestamp: Math.floor(Date.now() / 1000), client_id: CLIENT_ID };
-  const previewAll = { ...pubPreview, ...biz };
-  const previewKeys = Object.keys(previewAll).sort();
-  const previewSign = generateSign(previewAll, CLIENT_SECRET);
-  console.log('[pddGenPromotionUrl] sign preview', { keys: previewKeys, sign: previewSign });
+  // 精简请求与签名预览日志
+  // console.log('[pddGenPromotionUrl] request', { method: 'pdd.ddk.goods.promotion.url.generate', biz });
+  // const pubPreview = { type: 'pdd.ddk.goods.promotion.url.generate', data_type: 'JSON', timestamp: Math.floor(Date.now() / 1000), client_id: CLIENT_ID };
+  // const previewAll = { ...pubPreview, ...biz };
+  // const previewKeys = Object.keys(previewAll).sort();
+  // const previewSign = generateSign(previewAll, CLIENT_SECRET);
+  // console.log('[pddGenPromotionUrl] sign preview', { keys: previewKeys, sign: previewSign });
 
   const { response: resp, request_params: reqParams, body_preview: bodyPreview, raw_text: rawText } = await callPdd('pdd.ddk.goods.promotion.url.generate', biz, CLIENT_ID, CLIENT_SECRET);
-  console.log('[pddGenPromotionUrl] pdd raw response', resp);
-  console.log('[pddGenPromotionUrl] pdd raw text', rawText);
-  console.log('[pddGenPromotionUrl] echo request_params', reqParams);
+  // 精简响应与请求镜像日志
+  // console.log('[pddGenPromotionUrl] pdd raw response', resp);
+  // console.log('[pddGenPromotionUrl] pdd raw text', rawText);
+  // console.log('[pddGenPromotionUrl] echo request_params', reqParams);
   if (resp.error) {
     console.warn('[pddGenPromotionUrl] network error', resp.error);
     if (String(resp.error).includes('timeout')) {
-      await enqueueRetry('generate_promo', { goods_signs: selectedSigns });
-      return { code: 202, message: 'pdd call timeout, scheduled retry in 10min', scheduled_count: selectedSigns.length };
+      await enqueueRetry('generate_promo', { goods_signs: selectedSigns }, 1, 0.0833);
+      return { code: 202, message: 'pdd call timeout, scheduled retry in 5s', scheduled_count: selectedSigns.length };
     }
     return { code: 502, message: resp.error, raw_response: resp, raw_text: rawText, request_params: reqParams, request_body_preview: bodyPreview };
   }
@@ -377,8 +417,15 @@ exports.main = async (event, context) => {
     const we_app_info = first.we_app_info || null;
     const weixin_short_link = first.weixin_short_link || null;
     const schema_url = first.schema_url || first.app_h5_url || first.we_app_web_view_url || first.mobile_url || first.url || null;
-    console.log('[pddGenPromotionUrl] result (single)', { has_we_app_info: !!we_app_info, has_weixin_short_link: !!weixin_short_link, has_schema_or_h5: !!schema_url });
-    return { code: 200, we_app_info, weixin_short_link, schema_url, raw_response: resp, raw_text: rawText, request_params: reqParams, request_body_preview: bodyPreview };
+    const we_app_web_view_url = first.we_app_web_view_url || null;
+    if (force_direct_upsert) {
+      await upsertPromo(single_goods_sign, PID, { code: 200, we_app_info, weixin_short_link, schema_url, we_app_web_view_url });
+    } else if (IS_TIMER || defer_upsert) {
+      await enqueueRetry('upsert_promos', { promos: [{ goods_sign: single_goods_sign, pid: PID, promo: { code: 200, we_app_info, weixin_short_link, schema_url, we_app_web_view_url } }] }, 1, 1);
+    }
+    // 精简单条结果日志
+    // console.log('[pddGenPromotionUrl] result (single)', { has_we_app_info: !!we_app_info, has_weixin_short_link: !!weixin_short_link, has_schema_or_h5: !!schema_url, has_we_app_web_view_url: !!we_app_web_view_url });
+    return { code: 200, we_app_info, weixin_short_link, schema_url, we_app_web_view_url, raw_response: resp, raw_text: rawText, request_params: reqParams, request_body_preview: bodyPreview };
   }
 
   // Batch mode: map response list to selectedSigns order and upsert
@@ -389,18 +436,24 @@ exports.main = async (event, context) => {
     const we_app_info = entry.we_app_info || null;
     const weixin_short_link = entry.weixin_short_link || null;
     const schema_url = entry.schema_url || entry.app_h5_url || entry.we_app_web_view_url || entry.mobile_url || entry.url || null;
-    results.push({ goods_sign: gs, we_app_info, weixin_short_link, schema_url });
+    const we_app_web_view_url = entry.we_app_web_view_url || null;
+    results.push({ goods_sign: gs, we_app_info, weixin_short_link, schema_url, we_app_web_view_url });
   }
 
-  // Upsert promos when timer mode or explicitly requested
-  const shouldUpsert = IS_TIMER || event.upsert !== false;
-  if (shouldUpsert) {
+  // Upsert promos: 默认异步入队，明确 upsert=true 才直写
+  let upserted = false;
+  if (force_direct_upsert) {
     for (const r of results) {
-      await upsertPromo(r.goods_sign, PID, { code: 200, we_app_info: r.we_app_info, weixin_short_link: r.weixin_short_link, schema_url: r.schema_url });
+      await upsertPromo(r.goods_sign, PID, { code: 200, we_app_info: r.we_app_info, weixin_short_link: r.weixin_short_link, schema_url: r.schema_url, we_app_web_view_url: r.we_app_web_view_url });
     }
+    upserted = true;
+  } else if (IS_TIMER || defer_upsert) {
+    await enqueueRetry('upsert_promos', { promos: results.map(r => ({ goods_sign: r.goods_sign, pid: PID, promo: { code: 200, we_app_info: r.we_app_info, weixin_short_link: r.weixin_short_link, schema_url: r.schema_url, we_app_web_view_url: r.we_app_web_view_url } })) }, 1, 1);
+    upserted = true; // 已入队
   }
 
-  console.log('[pddGenPromotionUrl] result (batch)', { count: results.length, upserted: shouldUpsert });
+  // 精简批量结果日志
+  // console.log('[pddGenPromotionUrl] result (batch)', { count: results.length, upserted });
   return {
     code: 200,
     batch: { is_timer: IS_TIMER, sh_hour: SH_HOUR },

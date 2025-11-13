@@ -46,7 +46,6 @@
                <switch class="task-switch" checked="{{task.enabled}}" bindchange="onSwitchChange" data-cid="{{cat.id}}" data-name="{{task.name}}" data-id="{{task.id}}" />
                <view class="info task-text-transform" bindtouchstart="onTouchStartTask" bindtouchend="onTouchEndTask" data-cid="{{cat.id}}" data-id="{{task.id}}" data-name="{{task.name}}">
                  <view class="name task-name-transform">{{task.name}}</view>
-                 <view class="cond task-cond-transform">{{task.condition}}</view>
                </view>
                <view class="token task-token-transform"><image class="token-img" src="/assets/token.png" mode="aspectFit"/><text class="token-text token-text-transform">+{{task.token}}</text></view>
                <button class="plus-btn plus-btn-transform" data-cid="{{cat.id}}" data-name="{{task.name}}" data-id="{{task.id}}" data-token="{{task.token}}" disabled="{{!task.enabled}}">

@@ -12,14 +12,14 @@
   "runtime": "Nodejs16",
   "triggers": [
     {
-      "name": "pddGenPromotionUrlAfternoon",
-      "type": "timer",
-      "config": "0 0 12,13 * * * *"
-    },
-    {
       "name": "pddGenPromotionUrlRetry",
       "type": "timer",
       "config": "0 */10 * * * * *"
+    },
+    {
+      "name": "pddGenPromotionUrlHalfHour",
+      "type": "timer",
+      "config": "5 */30 * * * * *"
     }
   ]
 }

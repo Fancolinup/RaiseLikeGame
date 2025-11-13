@@ -32,12 +32,12 @@ Page({
       tutor: [8790],                // 学科辅导
       toys: [15083]                 // 益智玩具
     },
-    // 新增：拼多多商品缓存，按类目分页（每 50 条为一页）
+    // 改造：仅读取缓存，前端分页（每页30）
     pddCache: {
-      clothes: { items: [], loadedChunks: 0, offsets: { 14933: 0, 14966: 0 }, loading: false },
-      english: { items: [], loadedChunks: 0, offsets: { 16072: 0, 15618: 0 }, loading: false },
-      tutor: { items: [], loadedChunks: 0, offset: 0, loading: false },
-      toys: { items: [], loadedChunks: 0, offset: 0, loading: false }
+      clothes: { fullItems: [], promoMap: {}, loadedCount: 0, loading: false },
+      english: { fullItems: [], promoMap: {}, loadedCount: 0, loading: false },
+      tutor: { fullItems: [], promoMap: {}, loadedCount: 0, loading: false },
+      toys: { fullItems: [], promoMap: {}, loadedCount: 0, loading: false }
     },
     lastPddSearchId: ''
   },
@@ -52,8 +52,8 @@ Page({
       const tb = this.getTabBar();
       if (tb && typeof tb.setData === 'function') tb.setData({ selected: 2 });
     }
-    // 修改：首次加载童装童鞋的前 50 条
-    this.ensurePddFirstChunkIfNeeded('clothes');
+    // 修改：首次仅加载当前分类（童装童鞋），一次只加载前30条
+    this.ensureCacheLoadIfNeeded('clothes');
   },
   onShow() {
     if (this.getTabBar) {
@@ -61,76 +61,47 @@ Page({
       if (tb && typeof tb.setData === 'function') tb.setData({ selected: 2 });
     }
   },
+  // 新增：根据缓存应用过滤与排序（page_path > web_view > 其他链接），并在无可跳转时回退到原始列表
+  applyFilter(cat) {
+    const cache = (this.data.pddCache || {})[cat] || {};
+    const all = cache.fullItems || [];
+    const promoMap = cache.promoMap || {};
+    const loaded = cache.loadedCount || 0;
+    const withPagePath = [];
+    const withWebView = [];
+    const withLink = [];
+    for (const it of all) {
+      const gs = it.goods_sign;
+      const promo = promoMap[gs] || null;
+      const info = promo ? promo.we_app_info : null;
+      const pagePathOK = info && info.app_id && info.page_path;
+      const webViewOK = promo && promo.we_app_web_view_url;
+      const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
+      if (pagePathOK) withPagePath.push(it);
+      else if (webViewOK) withWebView.push(it);
+      else if (linkOK) withLink.push(it);
+    }
+    let ordered = withPagePath.concat(withWebView).concat(withLink);
+    if (!ordered.length) ordered = all.slice();
+    const count = loaded;
+    const list = ordered.slice(0, count);
+    // 若 loaded 为 0 则不展示；若过滤后为空但有数据则回退原始列表（最多30条）
+    if (list.length === 0 && all.length > 0 && count > 0) {
+      this.setData({ activeCategory: cat, displayGoods: all.slice(0, count), tagScaleMap: {} });
+    } else {
+      this.setData({ activeCategory: cat, displayGoods: list, tagScaleMap: {} });
+    }
+  },
   onCategoryTap(e) {
     const id = e.currentTarget.dataset.id;
     this.applyFilter(id);
-    // 修改：任意分类都尝试加载拼多多商品（按映射）
-    this.ensurePddFirstChunkIfNeeded(id);
+    // 修改：任意分类都按需懒加载缓存（不触发拼多多接口）
+    this.ensureCacheLoadIfNeeded(id);
     // 类目切换后重新测量
     setTimeout(() => this.measureAllTagRows(), 50);
   },
-  applyFilter(cat) {
-    const list = this.data.goods.filter(g => g.cat === cat);
-    this.setData({ activeCategory: cat, displayGoods: list, tagScaleMap: {} });
-  },
-  // 从后端接口拉取童装童鞋推荐
-  fetchPddGoods() {
-    const that = this;
-    const cat_id = 14933;
-    const channel_type = 6;
-    const limit = 20;
-    if (!wx.cloud || !wx.cloud.callFunction) {
-      wx.showToast({ title: '云能力不可用，请升级基础库', icon: 'none' });
-      return;
-    }
-    console.log('[shop] calling cloud function pddRecommend with:', { cat_id, channel_type, limit });
-    wx.cloud.callFunction({
-      name: 'pddRecommend',
-      data: { cat_id, channel_type, limit },
-    }).then(res => {
-      const data = res && res.result ? res.result : {};
-      if (typeof data.code === 'number' && data.code !== 200) {
-        wx.showToast({ title: data.message || '加载失败', icon: 'none' });
-        return;
-      }
-      const goods = Array.isArray(data.list) ? data.list : (data.goods_list || []);
-      if (!goods.length) {
-        wx.showToast({ title: '暂无推荐商品', icon: 'none' });
-        // 保留当前的本地模拟商品，不覆盖 displayGoods
-        return;
-      }
-      const mapped = goods.map((g, idx) => {
-        const rawImg = (typeof g.goods_image_url === 'string') ? g.goods_image_url : '';
-        const imgSafe = rawImg && rawImg.startsWith('http://')
-          ? `https://images.weserv.nl/?url=${encodeURIComponent(rawImg.replace(/^https?:\/\//, ''))}`
-          : (rawImg || '/assets/token.png');
-        return {
-          id: String(g.goods_id || g.goods_sign || idx),
-          goods_id: g.goods_id,
-          goods_sign: g.goods_sign,
-          title: g.goods_name || g.goods_desc || '-',
-          img: imgSafe,
-          priceNow: (typeof g.min_group_price === 'number') ? Math.round(g.min_group_price) / 100 : 0,
-          priceOld: (typeof g.min_normal_price === 'number') ? Math.round(g.min_normal_price) / 100 : undefined,
-          salesTip: g.sales_tip || '',
-          tags: Array.isArray(g.unified_tags) ? g.unified_tags : [],
-          cat: 'clothes'
-        };
-      });
-      console.log('[shop] cloud mapped goods length:', mapped.length);
-      const searchId = data.search_id || null;
-      console.log('[shop] pdd search_id:', searchId);
-      // 仅在有推荐数据时覆盖显示列表并重测标签行
-      that.setData({ activeCategory: 'clothes', displayGoods: mapped, tagScaleMap: {}, lastPddSearchId: searchId });
-      setTimeout(() => that.measureAllTagRows(), 50);
-    }).catch(err => {
-      wx.showToast({ title: '推荐商品加载失败', icon: 'none' });
-      console.warn('Cloud pddRecommend failed:', err);
-    });
-  },
   measureAllTagRows() {
-    const query = wx.createSelectorQuery();
-    // 仅测量当前展示的卡片
+    const query = wx.createSelectorQuery().in(this);
     (this.data.displayGoods || []).forEach(item => {
       query.select(`#tagsbox-${item.id}`).boundingClientRect();
       query.select(`#tagrow-${item.id}`).boundingClientRect();
@@ -138,14 +109,12 @@ Page({
     query.exec(res => {
       if (!res || !res.length) return;
       const newMap = { ...this.data.tagScaleMap };
-      // res 成对返回：容器、行
       for (let i = 0; i < res.length; i += 2) {
         const box = res[i];
         const row = res[i+1];
         if (!box || !row) continue;
         const id = (this.data.displayGoods[Math.floor(i/2)] || {}).id;
         if (!id) continue;
-        // 当行宽大于容器宽度时，按照比例缩小
         if (row.width > box.width && box.width > 0) {
           const scale = Math.max(0.6, Math.min(1, box.width / row.width));
           newMap[id] = Number(scale.toFixed(3));
@@ -156,6 +125,142 @@ Page({
       this.setData({ tagScaleMap: newMap });
     });
   },
+
+  // 映射云端缓存商品为前端渲染结构（仅字段适配，无均衡交错）
+  mapCloudGoods(items, catKey) {
+    const list = Array.isArray(items) ? items : [];
+    return list.map(it => {
+      // 构建卡片 id：仅使用 goods_sign，避免回退到 goods_id
+      const idRaw = it.goods_sign || Math.random().toString(36).slice(2);
+      const id = typeof idRaw === 'string' ? idRaw : String(idRaw);
+      const rawImg = it.goods_image_url || it.image_url || it.goods_thumb_url || it.thumb_url || it.img || '';
+      const img = typeof rawImg === 'string' ? rawImg.replace(/^https?:\/\//, 'https://') : '/assets/token.png';
+      const title = it.goods_name || it.title || '宝贝好物';
+
+      let priceNow = (it.min_group_price !== undefined ? it.min_group_price : (it.price !== undefined ? it.price : (it.min_price !== undefined ? it.min_price : 0)));
+      let priceOld = (it.min_normal_price !== undefined ? it.min_normal_price : (it.price_old !== undefined ? it.price_old : priceNow));
+      // 价格单位为分时转为元（一般拼多多为分）
+      if (priceNow >= 1000) priceNow = Math.round(priceNow / 100);
+      if (priceOld >= 1000) priceOld = Math.round(priceOld / 100);
+
+      const soldTip = it.sales_tip || it.sales || '';
+      let sold = (it.sold_quantity !== undefined ? it.sold_quantity : (it.sales_quantity !== undefined ? it.sales_quantity : 0));
+      if (!sold && typeof soldTip === 'string') {
+        const m = soldTip.match(/([\d\.]+)\s*万/);
+        if (m) {
+          sold = Math.round(parseFloat(m[1]) * 10000);
+        } else {
+          const n = soldTip.replace(/[^\d]/g, '');
+          sold = parseInt(n || '0', 10);
+        }
+      }
+
+      const tags = [];
+      if (it.has_invoice) tags.push('正品发票');
+      if (it.delivery_48h || it.ships_in_48h) tags.push('48小时发货');
+      if (it.coupon_discount || it.has_coupon) tags.push('福利券');
+
+      return {
+        id,
+        goods_sign: it.goods_sign,
+        title,
+        img,
+        priceNow,
+        priceOld,
+        sold,
+        salesTip: soldTip,
+        left: (it.quantity_remain !== undefined ? it.quantity_remain : (it.quantity !== undefined ? it.quantity : 0)),
+        tags,
+        cat: catKey
+      };
+    });
+  },
+
+  // 新增：仅读取缓存的懒加载（首次进入当前分类加载），分页每次30条
+  ensureCacheLoadIfNeeded(catKey) {
+    const ids = this.data.pddCatMap[catKey];
+    if (!ids) return;
+    const cache = this.data.pddCache[catKey] || {};
+    if ((cache.fullItems || []).length > 0) {
+      // 已有缓存：若未设置loadedCount，则默认展示前30条
+      const loaded = cache.loadedCount && cache.loadedCount > 0 ? cache.loadedCount : Math.min(30, cache.fullItems.length);
+      // 按跳转能力过滤与排序后再赋值 displayGoods（page_path > web_view > 其他可用链接）
+      const promoMap = cache.promoMap || {};
+      const all = cache.fullItems || [];
+      const withPagePath = [];
+      const withWebView = [];
+      const withLink = [];
+      for (const it of all) {
+        const gs = it.goods_sign;
+        const promo = promoMap[gs] || null;
+        const info = promo ? promo.we_app_info : null;
+        const pagePathOK = info && info.app_id && info.page_path;
+        const webViewOK = promo && promo.we_app_web_view_url;
+        const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
+        if (pagePathOK) withPagePath.push(it);
+        else if (webViewOK) withWebView.push(it);
+        else if (linkOK) withLink.push(it);
+      }
+      let ordered = withPagePath.concat(withWebView).concat(withLink);
+      if (!ordered.length) ordered = all.slice();
+      this.setData({
+        activeCategory: catKey,
+        displayGoods: ordered.slice(0, loaded),
+        [`pddCache.${catKey}.loadedCount`]: loaded,
+        tagScaleMap: {}
+      });
+      setTimeout(() => this.measureAllTagRows(), 50);
+      return;
+    }
+    if (cache.loading) return;
+    this.setData({ [`pddCache.${catKey}.loading`]: true });
+    // 仅调用 getPddCache 读取数据库缓存与转链映射
+    wx.cloud.callFunction({
+      name: 'getPddCache',
+      data: { cat_ids: ids, include_promo_map: true }
+    }).then(res => {
+      const out = res && res.result ? res.result : {};
+      const items = Array.isArray(out.merged_items) ? out.merged_items : [];
+      const promoMap = out.promo_map || {};
+      const mapped = this.mapCloudGoods(items, catKey);
+      const initial = Math.min(30, mapped.length);
+      // 初始展示也按跳转能力过滤（page_path > web_view > 其他可用链接）
+      const withPagePath = [];
+      const withWebView = [];
+      const withLink = [];
+      for (const it of mapped) {
+        const gs = it.goods_sign;
+        const promo = promoMap[gs] || null;
+        const info = promo ? promo.we_app_info : null;
+        const pagePathOK = info && info.app_id && info.page_path;
+        const webViewOK = promo && promo.we_app_web_view_url;
+        const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
+        if (pagePathOK) withPagePath.push(it);
+        else if (webViewOK) withWebView.push(it);
+        else if (linkOK) withLink.push(it);
+      }
+      let ordered = withPagePath.concat(withWebView).concat(withLink);
+       if (!ordered.length) ordered = mapped.slice();
+       const initialDisplay = ordered.slice(0, initial);
+       this.setData({
+         [`pddCache.${catKey}.fullItems`]: mapped,
+         [`pddCache.${catKey}.promoMap`]: promoMap,
+         [`pddCache.${catKey}.loadedCount`]: initial,
+         [`pddCache.${catKey}.loading`]: false,
+         activeCategory: catKey,
+         displayGoods: initialDisplay,
+         tagScaleMap: {}
+       });
+      if (initialDisplay.length === 0) {
+        wx.showToast({ title: '暂无数据', icon: 'none' });
+      }
+      setTimeout(() => this.measureAllTagRows(), 50);
+    }).catch(err => {
+      console.warn('[shop] getPddCache failed', err);
+      this.setData({ [`pddCache.${catKey}.loading`]: false });
+      wx.showToast({ title: '商品缓存读取失败', icon: 'none' });
+    });
+  },
   onCardTap(e) {
     const id = e.currentTarget.dataset.id;
     const item = this.data.displayGoods.find(g => g.id === id) || this.data.goods.find(g => g.id === id);
@@ -164,39 +269,48 @@ Page({
       wx.showToast({ title: '模拟商品不可跳转', icon: 'none' });
       return;
     }
-    const search_id = this.data.lastPddSearchId || '';
-    console.log('[shop] onCardTap -> pddGenPromotionUrl', { goods_sign: item.goods_sign, search_id });
-    wx.cloud.callFunction({
-      name: 'pddGenPromotionUrl',
-      data: { goods_sign: item.goods_sign, search_id },
-    }).then(res => {
-      const r = res && res.result ? res.result : {};
-      console.log('[shop] pddGenPromotionUrl raw_response:', r.raw_response);
-      console.log('[shop] pddGenPromotionUrl raw_text:', r.raw_text);
-      // 新增：回显请求参数与报文预览，便于确认 PID 和签名
-      console.log('[shop] pddGenPromotionUrl request_params:', r.request_params);
-      console.log('[shop] pddGenPromotionUrl request_body_preview:', r.request_body_preview);
-      if (r.code === 200) {
-        const info = r.we_app_info;
-        if (info && info.app_id && info.page_path) {
-          wx.navigateToMiniProgram({
-            appId: info.app_id,
-            path: info.page_path,
-            envVersion: 'release',
-            success: () => {},
-            fail: (err) => {
-              wx.showToast({ title: '跳转失败', icon: 'none' });
-              console.warn('[shop] navigateToMiniProgram fail:', err);
-            }
-          });
-          return;
-        }
-      }
-      wx.showToast({ title: '该商品暂不支持小程序跳转', icon: 'none' });
-    }).catch(err => {
-      wx.showToast({ title: '转链失败', icon: 'none' });
-      console.warn('[shop] pddGenPromotionUrl failed:', err);
+    // 仅使用缓存的转链信息进行跳转，严禁实时转链
+    const catKey = this.data.activeCategory;
+    const promoMap = ((this.data.pddCache[catKey] || {}).promoMap) || {};
+    const gs = item.goods_sign;
+    const promo = promoMap[gs];
+    const info = promo ? promo.we_app_info : null;
+    const webViewUrl = promo ? promo.we_app_web_view_url : '';
+    const link = promo ? (promo.weixin_short_link || promo.schema_url || webViewUrl || '') : '';
+    console.log('[shop] card_tap', {
+      goods_sign: gs,
+      promo_link: link || '(none)',
+      app_id: info && info.app_id,
+      page_path: info && info.page_path,
+      we_app_web_view_url: webViewUrl || '(none)',
+      promo_status: promo && promo.status
     });
+    if (promo && promo.status === 'ok') {
+      if (info && info.app_id && info.page_path) {
+        wx.navigateToMiniProgram({
+          appId: info.app_id,
+          path: info.page_path,
+          envVersion: 'release',
+          success: () => {},
+          fail: (err) => {
+            wx.showToast({ title: '跳转失败', icon: 'none' });
+            console.warn('[shop] navigateToMiniProgram fail:', err);
+          }
+        });
+        return;
+      } else if (webViewUrl) {
+        // 使用内置 web-view 容器打开 we_app_web_view_url
+        wx.navigateTo({
+          url: '/subpackages/pkg/pages/webview/webview?url=' + encodeURIComponent(webViewUrl),
+          fail: (err) => {
+            wx.showToast({ title: '跳转失败', icon: 'none' });
+            console.warn('[shop] navigateTo webview fail:', err);
+          }
+        });
+        return;
+      }
+    }
+    wx.showToast({ title: '该商品暂不支持小程序跳转', icon: 'none' });
   },
   onBuyTap(e) {
     const id = e.currentTarget.dataset.id;
@@ -204,164 +318,79 @@ Page({
     if (!item) return;
     wx.showToast({ title: '跳转购买（模拟）', icon: 'none' });
   },
-  // 新增：数组洗牌
-  shuffleArray(arr) {
-    const a = (arr || []).slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = a[i]; a[i] = a[j]; a[j] = t;
-    }
-    return a;
-  },
-  // 新增：两组商品随机且均衡交错
-  interleaveBalanced(a, b) {
-    const A = this.shuffleArray(a || []);
-    const B = this.shuffleArray(b || []);
-    let startWithA = Math.random() < 0.5;
-    const out = [];
-    let i = 0, j = 0;
-    while (i < A.length || j < B.length) {
-      if ((startWithA && i < A.length) || j >= B.length) {
-        out.push(A[i++]);
-        startWithA = !startWithA;
-      } else if ((!startWithA && j < B.length) || i >= A.length) {
-        out.push(B[j++]);
-        startWithA = !startWithA;
-      }
-    }
-    return out;
-  },
-  // 新增：云返回商品映射到前端卡片结构
-  mapCloudGoods(goods, catKey) {
-    const mapped = (goods || []).map((g, idx) => {
-      const rawImg = (typeof g.goods_image_url === 'string') ? g.goods_image_url : '';
-      const imgSafe = rawImg && rawImg.startsWith('http://')
-        ? `https://images.weserv.nl/?url=${encodeURIComponent(rawImg.replace(/^https?:\/\//, ''))}`
-        : (rawImg || '/assets/token.png');
-      return {
-        id: String(g.goods_id || g.goods_sign || idx),
-        goods_id: g.goods_id,
-        goods_sign: g.goods_sign,
-        title: g.goods_name || g.goods_desc || '-',
-        img: imgSafe,
-        priceNow: (typeof g.min_group_price === 'number') ? Math.round(g.min_group_price) / 100 : 0,
-        priceOld: (typeof g.min_normal_price === 'number') ? Math.round(g.min_normal_price) / 100 : undefined,
-        salesTip: g.sales_tip || '',
-        tags: Array.isArray(g.unified_tags) ? g.unified_tags : [],
-        cat: catKey
-      };
-    });
-    return mapped;
-  },
+
   // 新增：首次加载当前分类的前 50 条
   ensurePddFirstChunkIfNeeded(catKey) {
-    const ids = this.data.pddCatMap[catKey];
-    if (!ids) return;
-    const cache = this.data.pddCache[catKey];
-    if (cache && cache.loadedChunks > 0) {
-      // 已有缓存，直接展示
-      this.setData({ activeCategory: catKey, displayGoods: cache.items.slice(0), tagScaleMap: {} });
-      setTimeout(() => this.measureAllTagRows(), 50);
-      return;
-    }
-    // 拉取首个分页
-    this.loadMorePddChunk(catKey);
+    // 兼容旧调用：改为走缓存懒加载
+    this.ensureCacheLoadIfNeeded(catKey);
   },
   // 新增：加载下一页（50 条），并更新缓存与展示
   loadMorePddChunk(catKey) {
-    const ids = this.data.pddCatMap[catKey];
-    if (!ids) return;
-    const chunkSize = 50;
-    const that = this;
-    const cache = this.data.pddCache[catKey] || {};
-    if (cache.loading) return;
-    cache.loading = true;
-    this.setData({ [`pddCache.${catKey}.loading`]: true });
-
-    if (ids.length === 2) {
-      const limitEach = 50; // 单个 cat_id 固定 50 条（双类目合计 100 条）
-      const [idA, idB] = ids;
-      const offA = cache.offsets[idA] || 0;
-      const offB = cache.offsets[idB] || 0;
-      console.log('[shop] load dual-cat chunk', { catKey, idA, offA, idB, offB, limitEach });
-      Promise.all([
-        wx.cloud.callFunction({ name: 'pddRecommend', data: { cat_id: idA, channel_type: 6, limit: limitEach, offset: offA } }),
-        wx.cloud.callFunction({ name: 'pddRecommend', data: { cat_id: idB, channel_type: 6, limit: limitEach, offset: offB } })
-      ]).then(([resA, resB]) => {
-        const rA = (resA && resA.result) ? resA.result : { list: [] };
-        const rB = (resB && resB.result) ? resB.result : { list: [] };
-        const listA = Array.isArray(rA.list) ? rA.list : [];
-        const listB = Array.isArray(rB.list) ? rB.list : [];
-        const mappedA = that.mapCloudGoods(listA, catKey);
-        const mappedB = that.mapCloudGoods(listB, catKey);
-        const mixed = that.interleaveBalanced(mappedA, mappedB);
-        const newItems = (cache.items || []).concat(mixed);
-        const newOffsets = { ...cache.offsets, [idA]: offA + limitEach, [idB]: offB + limitEach };
-        const newChunks = (cache.loadedChunks || 0) + 1;
-        const searchId = rA.search_id || rB.search_id || that.data.lastPddSearchId || '';
-        that.setData({
-          [`pddCache.${catKey}.items`]: newItems,
-          [`pddCache.${catKey}.offsets`]: newOffsets,
-          [`pddCache.${catKey}.loadedChunks`]: newChunks,
-          [`pddCache.${catKey}.loading`]: false,
-          activeCategory: catKey,
-          displayGoods: newItems.slice(0),
-          tagScaleMap: {},
-          lastPddSearchId: searchId
-        });
-        setTimeout(() => that.measureAllTagRows(), 50);
-      }).catch(err => {
-        console.warn('[shop] load dual-cat chunk failed', err);
-        that.setData({ [`pddCache.${catKey}.loading`]: false });
-        wx.showToast({ title: '商品加载失败', icon: 'none' });
+    // 仅本地分页扩展，每次+30，不触发任何外部请求
+    const cache = this.data.pddCache[catKey];
+    if (!cache) return;
+    const all = cache.fullItems || [];
+    // 过滤与排序保持一致（page_path > web_view > 其他可用链接），若为空则回退原始列表
+    const promoMap = cache.promoMap || {};
+    const withPagePath = [];
+    const withWebView = [];
+    const withLink = [];
+    for (const it of all) {
+      const gs = it.goods_sign;
+      const promo = promoMap[gs] || null;
+      const info = promo ? promo.we_app_info : null;
+      const pagePathOK = info && info.app_id && info.page_path;
+      const webViewOK = promo && promo.we_app_web_view_url;
+      const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
+      if (pagePathOK) withPagePath.push(it);
+      else if (webViewOK) withWebView.push(it);
+      else if (linkOK) withLink.push(it);
+    }
+    let ordered = withPagePath.concat(withWebView).concat(withLink);
+    if (!ordered.length) ordered = all.slice();
+    const cur = cache.loadedCount || 0;
+    const next = Math.min(cur + 30, ordered.length);
+    if (next > cur) {
+      this.setData({
+        [`pddCache.${catKey}.loadedCount`]: next,
+        displayGoods: ordered.slice(0, next),
+        tagScaleMap: {}
       });
-    } else {
-      const cat_id = ids[0];
-      const offset = cache.offset || 0;
-      console.log('[shop] load single-cat chunk', { catKey, cat_id, offset, limit: chunkSize });
-      wx.cloud.callFunction({ name: 'pddRecommend', data: { cat_id, channel_type: 6, limit: chunkSize, offset } })
-        .then(res => {
-          const data = res && res.result ? res.result : {};
-          if (typeof data.code === 'number' && data.code !== 200) {
-            wx.showToast({ title: data.message || '加载失败', icon: 'none' });
-            that.setData({ [`pddCache.${catKey}.loading`]: false });
-            return;
-          }
-          const goods = Array.isArray(data.list) ? data.list : [];
-          const mapped = that.mapCloudGoods(goods, catKey);
-          const newItems = (cache.items || []).concat(mapped);
-          const newOffset = (cache.offset || 0) + chunkSize;
-          const newChunks = (cache.loadedChunks || 0) + 1;
-          const searchId = data.search_id || that.data.lastPddSearchId || '';
-          that.setData({
-            [`pddCache.${catKey}.items`]: newItems,
-            [`pddCache.${catKey}.offset`]: newOffset,
-            [`pddCache.${catKey}.loadedChunks`]: newChunks,
-            [`pddCache.${catKey}.loading`]: false,
-            activeCategory: catKey,
-            displayGoods: newItems.slice(0),
-            tagScaleMap: {},
-            lastPddSearchId: searchId
-          });
-          setTimeout(() => that.measureAllTagRows(), 50);
-        }).catch(err => {
-          console.warn('[shop] load single-cat chunk failed', err);
-          that.setData({ [`pddCache.${catKey}.loading`]: false });
-          wx.showToast({ title: '商品加载失败', icon: 'none' });
-        });
+      setTimeout(() => this.measureAllTagRows(), 50);
     }
   },
-  // 新增：触底加载下一页
   onReachBottom() {
     const catKey = this.data.activeCategory;
     const cache = this.data.pddCache[catKey];
     if (!cache) return;
-    const ids = this.data.pddCatMap[catKey] || [];
-    const perChunk = (ids.length === 2) ? 100 : 50; // 双类目每页合计 100，单类目每页 50
-    const loaded = (cache.loadedChunks || 0) * perChunk;
-    const hasMore = (cache.items || []).length >= loaded; // 达到当前分页边界则继续拉取
-    if (hasMore) {
-      this.loadMorePddChunk(catKey);
+    const promoMap = cache.promoMap || {};
+    const all = cache.fullItems || [];
+    // 与 applyFilter 一致的过滤与排序：page_path > we_app_web_view_url > 其他可用链接
+    const withPagePath = [];
+    const withWebView = [];
+    const withLink = [];
+    for (const it of all) {
+      const gs = it.goods_sign;
+      const promo = promoMap[gs] || null;
+      const info = promo ? promo.we_app_info : null;
+      const pagePathOK = info && info.app_id && info.page_path;
+      const webViewOK = promo && promo.we_app_web_view_url;
+      const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
+      if (pagePathOK) withPagePath.push(it);
+      else if (webViewOK) withWebView.push(it);
+      else if (linkOK) withLink.push(it);
+    }
+    let ordered = withPagePath.concat(withWebView).concat(withLink);
+    if (!ordered.length) ordered = all.slice();
+    const cur = cache.loadedCount || 0;
+    const next = Math.min(cur + 30, ordered.length);
+    if (next > cur) {
+      this.setData({
+        [`pddCache.${catKey}.loadedCount`]: next,
+        displayGoods: ordered.slice(0, next),
+        tagScaleMap: {}
+      });
+      setTimeout(() => this.measureAllTagRows(), 50);
     }
   }
 });

@@ -50,8 +50,12 @@ exports.main = async (event, context) => {
   }
 
   const needPromoMap = !!event.include_promo_map;
+  // 新增：支持按请求限制返回的商品数量（用于调试缩短日志）
+  const limitCount = Number(event.limit);
+  // 新增：仅返回 promo_map（不返回 merged_items），进一步缩短响应体
+  const onlyPromoMap = !!event.only_promo_map;
 
-  const out = { code: 200, date_key, cats: [], merged_items: [], promo_map: needPromoMap ? {} : undefined };
+  const out = { code: 200, date_key, cats: [], merged_items: needPromoMap || !onlyPromoMap ? [] : [], promo_map: needPromoMap ? {} : undefined };
   for (const cid of cat_ids) {
     let cache = await readGoodsCacheByCat(cid, date_key);
     // 若当日缺失，尝试回退到前一日（最多回退 2 天）
@@ -74,19 +78,34 @@ exports.main = async (event, context) => {
     out.merged_items = out.merged_items.concat(cache.items || []);
   }
 
-  // 去重（按 goods_sign）保持顺序
+  // 去重（按 goods_sign）保持顺序（不再使用 goods_id 作为回退）
   const seen = new Set();
   out.merged_items = out.merged_items.filter(it => {
-    const gs = it.goods_sign || it.goods_id;
+    const gs = it.goods_sign;
     if (!gs) return false;
     if (seen.has(gs)) return false;
     seen.add(gs);
     return true;
   });
 
+  // 新增：若提供了 limit 参数，仅返回前 limit 条商品（并相应仅构造这些商品的 promo_map）
+  if (Number.isFinite(limitCount) && limitCount > 0) {
+    out.merged_items = out.merged_items.slice(0, limitCount);
+  }
+
   if (needPromoMap) {
     const goodsSigns = out.merged_items.map(it => it.goods_sign).filter(Boolean);
     out.promo_map = await readPromoMap(goodsSigns);
+  }
+
+  // 新增：如果只需要 promo_map，则清空 merged_items，并提供精简的摘要信息
+  if (onlyPromoMap) {
+    out.summary = {
+      cats_count: out.cats.length,
+      merged_items_count: out.merged_items.length,
+      promo_keys_count: Object.keys(out.promo_map || {}).length,
+    };
+    out.merged_items = [];
   }
 
   return out;

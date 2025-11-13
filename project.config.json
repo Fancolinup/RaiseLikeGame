@@ -2,7 +2,7 @@
   "miniprogramRoot": "./",
   "cloudfunctionRoot": "cloudfunctions/",
   "projectname": "RaiseLikeGame",
-  "appid": "wx3dbcb1aefe8d9dfc",
+  "appid": "wxcd4e3d32800ace6e",
   "setting": {
     "urlCheck": false,
     "es6": true,
@@ -35,5 +35,6 @@
     "include": []
   },
   "editorSetting": {},
-  "cloudfunctionTemplateRoot": "cloudfunctionTemplate/"
+  "cloudfunctionTemplateRoot": "cloudfunctionTemplate/",
+  "libVersion": "3.10.3"
 }

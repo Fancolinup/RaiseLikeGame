@@ -168,7 +168,7 @@
   grid-template-columns: 60rpx 1fr 70rpx 60rpx 60rpx; 
   align-items: center; 
   gap: 6rpx; 
-  min-height: 50rpx;
+  min-height: 72rpx; /* 行高：手动调整位置 */
 }
 .task-switch { transform: scale(0.7); }
 .info { 
@@ -176,10 +176,10 @@
   min-width: 0;
 }
 .info .name { 
-  font-size: 22rpx; 
+  font-size: 28rpx; 
   font-weight: 600; 
   color: #333; 
-  line-height: 1.2; 
+  line-height: 1.5; /* 文本行高：手动调整位置 */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -219,10 +219,16 @@
   padding: 0;
 }
 .plus-icon { 
-  width: 28rpx; 
-  height: 28rpx; 
-  /* 由父级类控制缩放 */
+  width: 100%; 
+  height: 100%; 
+  transform: none !important;
   transform-origin: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .token-img {
   width: 28rpx;
@@ -244,7 +250,7 @@
   padding: 20rpx; 
   text-align: center; 
   color: #666; 
-  font-size: 22rpx; 
+  font-size: 28rpx; 
   margin-bottom: 12rpx;
 }
 
@@ -348,7 +354,7 @@
   grid-template-columns: 60rpx 1fr 70rpx 60rpx 60rpx; 
   align-items: center; 
   gap: 6rpx; 
-  min-height: 50rpx;
+  min-height: 64rpx; /* 惩罚项行高：如需统一可与 .task-row 同值 */
   margin-bottom: 8rpx;
 }
 .add-modal .modal { max-height: 82vh; padding: 24rpx; overflow-y: auto; }
@@ -378,15 +384,15 @@
 .penalty-token-transform { transform: translate(-50rpx, 0rpx) scale(1); transform-origin: center center; }
 /* 规范化：加号缩放的最终覆盖规则，防止中间重复定义冲突 */
 .plus-btn-transform .plus-icon {
-  transform: scale(11) !important; /* 默认 1 倍，可按需改 */
+  transform: none; /* 仅位移按钮，不再缩放图标，避免影响行高 */
   transform-origin: center;
 }
 .penalty-plus-transform .plus-icon {
-  transform: scale(11) !important; /* 恢复为你测试可生效的 10 倍 */
+  transform: none; /* 仅位移按钮，不再缩放图标，避免影响行高 */
   transform-origin: center;
 }
-.penalty-plus-transform { transform: translate(-80rpx, 0rpx) scale(1); transform-origin: center center; position: relative; z-index: 2; }
-.penalty-count-transform { transform: translate(-50rpx, 0rpx) scale(1); transform-origin: right center; }
+.penalty-plus-transform { transform: translate(-80rpx 0rpx) scale(1); transform-origin: center center; position: relative; z-index: 2; }
+.penalty-count-transform { transform: translate(-50rpx 0rpx) scale(1); transform-origin: right center; }
 
 /* 顶部栏：年龄阶段图形按钮 */
 .stage-selector {
@@ -427,20 +433,47 @@
   align-items: center;
   justify-content: center;
 }
-.plus-icon { 
+.plus-icon {
   width: 28rpx;
   height: 28rpx;
-  /* 移除图片自身缩放，改为使用父级类的 scale 控制尺寸 */
+  transform: scale(17) !important; /* 加号图标统一尺寸调整：仅影响图标，不改变布局尺寸 */
   transform-origin: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
-.token-img {
-  width: 28rpx;
-  height: 28rpx;
-  transform: scale(15);
-  transform-origin: center;
-  margin-right: 6rpx;
+
+.plus-btn {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 10rpx;
+  background: transparent;
+  color: #333;
+  font-size: 24rpx;
+  line-height: normal;
+  text-align: center;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
+
+/* 保留位移挂点，但不影响图标尺寸 */
+.plus-btn-transform { transform: translate(-80rpx, 0rpx); }
+.penalty-plus-transform { transform: translate(-80rpx, 0rpx); }
+
+/* 统一禁止任何缩放影响到加号图标（覆盖早前的缩放定义） */
+.plus-btn-transform .plus-icon,
+.penalty-plus-transform .plus-icon { transform: none; }
+
+/* 补充：按钮禁用态与令牌图标样式 */
 .plus-btn[disabled] { opacity: 0.45; }
+.token-img { width: 28rpx; height: 28rpx; transform-origin: center; margin-right: 6rpx; }
+/* 若需缩放 token 图标，请在此处单独设置 transform: scale(N) */
 .count { 
   font-size: 18rpx; 
   text-align: center; 
@@ -453,7 +486,7 @@
   padding: 20rpx; 
   text-align: center; 
   color: #666; 
-  font-size: 22rpx; 
+  font-size: 28rpx; 
   margin-bottom: 12rpx;
 }
 
