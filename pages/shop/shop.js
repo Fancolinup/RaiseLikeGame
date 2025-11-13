@@ -1,6 +1,6 @@
 Page({
   data: {
-    activeCategory: 'clothes',
+    activeCategory: 'english',
     goods: [
       // 模拟数据（扩充，便于测试上下滑动效果）
       { id: 'p1', title: '英语启蒙绘本套装（0-6岁）', img: '/assets/token.png', priceNow: 59, priceOld: 99, sold: 1234, left: 87, tags: ['5元福利券','正品发票','48小时发货'], cat: 'english' },
@@ -23,7 +23,7 @@ Page({
       { id: 'p15', title: '高中物理同步训练（含答疑）', img: '/assets/token.png', priceNow: 399, priceOld: 499, sold: 76, left: 7, tags: ['正品发票'], cat: 'tutor' },
       { id: 'p16', title: '英语四六级冲刺营（高校生）', img: '/assets/token.png', priceNow: 499, priceOld: 599, sold: 188, left: 29, tags: ['48小时发货'], cat: 'tutor' }
     ],
-    displayGoods: [],
+    displayGoods: [], loadingCategory: "",
     tagScaleMap: {},
     // 新增：分类到 cat_id 映射（中文需求对应）
     pddCatMap: {
@@ -45,15 +45,15 @@ Page({
     if (!wx.cloud) {
       wx.showToast({ title: '请启用云开发', icon: 'none' });
     }
-    this.applyFilter('clothes');
+    this.applyFilter('english');
     console.log('[shop] init displayGoods length:', (this.data.displayGoods || []).length);
     setTimeout(() => this.measureAllTagRows(), 50);
     if (this.getTabBar) {
       const tb = this.getTabBar();
       if (tb && typeof tb.setData === 'function') tb.setData({ selected: 2 });
     }
-    // 修改：首次仅加载当前分类（童装童鞋），一次只加载前30条
-    this.ensureCacheLoadIfNeeded('clothes');
+    // 修改：首次仅加载当前分类（育儿书籍），一次只加载前30条
+    this.ensureCacheLoadIfNeeded('english');
   },
   onShow() {
     if (this.getTabBar) {
@@ -213,7 +213,7 @@ Page({
       return;
     }
     if (cache.loading) return;
-    this.setData({ [`pddCache.${catKey}.loading`]: true });
+    this.setData({ [`pddCache.${catKey}.loading`]: true, loadingCategory: catKey });
     // 仅调用 getPddCache 读取数据库缓存与转链映射
     wx.cloud.callFunction({
       name: 'getPddCache',
@@ -249,7 +249,7 @@ Page({
          [`pddCache.${catKey}.loading`]: false,
          activeCategory: catKey,
          displayGoods: initialDisplay,
-         tagScaleMap: {}
+         loadingCategory: ''
        });
       if (initialDisplay.length === 0) {
         wx.showToast({ title: '暂无数据', icon: 'none' });
@@ -257,7 +257,7 @@ Page({
       setTimeout(() => this.measureAllTagRows(), 50);
     }).catch(err => {
       console.warn('[shop] getPddCache failed', err);
-      this.setData({ [`pddCache.${catKey}.loading`]: false });
+      this.setData({ [`pddCache.${catKey}.loading`]: false, loadingCategory: '' });
       wx.showToast({ title: '商品缓存读取失败', icon: 'none' });
     });
   },

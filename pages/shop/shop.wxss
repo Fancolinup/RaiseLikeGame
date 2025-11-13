@@ -32,7 +32,7 @@
 .tabs .wx-scroll-view{overflow:visible;}
 .tab-item{display:inline-flex; align-items:center; justify-content:center; padding:0 24rpx; height:56rpx;}
 .tab-text{font-size:28rpx; color:#2e7d32; line-height:1.2;}
-.tab-item.active .tab-text{color:#4CAF50; font-weight:700; text-decoration:underline; text-underline-offset:8rpx;}
+.tab-item.active .tab-text{color:#4CAF50; font-weight:700; text-decoration:none;}
 .tab-divider{width:2rpx; height:24rpx; background:#c8e6c9; margin:0 10rpx;}
 
 /* 移除胶囊标签旧样式 */
@@ -73,3 +73,8 @@
 .price-now{color:#FF9800;font-weight:700;font-size:28rpx;}
 .left{color:#9e9e9e;font-size:24rpx;margin-left:auto;}
 /* 图片区域保持不变（已固定正方形） */
+.tabs .tab-loading{width:14rpx;height:14rpx;border:3rpx solid rgba(0,0,0,0.12);border-top-color:#476;border-radius:50%;animation:spin 0.9s linear infinite;margin-left:8rpx;}
+.goods-loading{grid-column:1 / -1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36rpx 0;color:#476;}
+.spinner{width:36rpx;height:36rpx;border:4rpx solid rgba(0,0,0,0.12);border-top-color:#476;border-radius:50%;animation:spin 1s linear infinite;}
+.loading-text{margin-top:12rpx;font-size:24rpx;color:#476;}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
