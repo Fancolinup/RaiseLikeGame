@@ -15,6 +15,17 @@
     .info .cond { display: none; }
     .token { text-align: center; color: #D19E00; font-weight: 700; }
     .count { text-align: center; font-weight: 600; }
+
+    /* 可视化：长按判定区域 */
+    .longpress-area { position: relative; }
+    .longpress-area::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 2px dashed rgba(255,0,0,0.7);
+      border-radius: 8px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
@@ -24,10 +35,11 @@
     <div class="card">
       <div class="card-title">示例类别：习惯培养</div>
       <div class="task-row">
-        <div class="info">
-          <div class="name">按时刷牙</div>
-          <div class="cond">（副标题已隐藏）</div>
-        </div>
+-        <div class="info">
++        <div class="info longpress-area">
+           <div class="name">按时刷牙</div>
+           <div class="cond">（副标题已隐藏）</div>
+         </div>
         <div class="token">+3</div>
         <div class="count">0次</div>
       </div>
@@ -36,10 +48,11 @@
     <div class="card">
       <div class="card-title">自定义任务</div>
       <div class="task-row">
-        <div class="info">
-          <div class="name">自己命名的任务</div>
-          <div class="cond">自定义任务（已隐藏）</div>
-        </div>
+-        <div class="info">
++        <div class="info longpress-area">
+           <div class="name">自己命名的任务</div>
+           <div class="cond">自定义任务（已隐藏）</div>
+         </div>
         <div class="token">+5</div>
         <div class="count">0次</div>
       </div>

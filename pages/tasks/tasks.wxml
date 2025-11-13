@@ -43,8 +43,9 @@
         <view class="task-list">
           <block wx:for="{{cat.tasks}}" wx:key="id" wx:for-item="task">
             <view class="task-row task-row-transform {{deleteAnimateId===task.id?'fade-out':''}}">
+              <view class="longpress-overlay {{overlayFillingId===task.id ? 'fill' : ''}}"></view>
                <switch class="task-switch" checked="{{task.enabled}}" bindchange="onSwitchChange" data-cid="{{cat.id}}" data-name="{{task.name}}" data-id="{{task.id}}" />
-               <view class="info task-text-transform" bindtouchstart="onTouchStartTask" bindtouchend="onTouchEndTask" data-cid="{{cat.id}}" data-id="{{task.id}}" data-name="{{task.name}}">
+               <view class="info longpress-area task-text-transform" bindtouchstart="onTouchStartTask" bindtouchend="onTouchEndTask" data-cid="{{cat.id}}" data-id="{{task.id}}" data-name="{{task.name}}">
                  <view class="name task-name-transform">{{task.name}}</view>
                </view>
                <view class="token task-token-transform"><image class="token-img" src="/assets/token.png" mode="aspectFit"/><text class="token-text token-text-transform">+{{task.token}}</text></view>
