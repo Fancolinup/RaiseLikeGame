@@ -83,20 +83,18 @@ Page({
       const d = new Date();
       d.setDate(d.getDate() - i);
       const dateStr = taskLog.formatDate(d);
-      const items = taskLog.getTaskRecordsByDate(dateStr);
-      const hasDataDay = Array.isArray(items) && items.length > 0;
-      let colorClass = 'dot-red'; // default low activity
-      if (hasDataDay) {
-        let doneCount = 0;
-        items.forEach(r => { if (r.type !== 'penalty') doneCount += Number(r.count) || 0; });
+      const items = taskLog.getTaskRecordsByDate(dateStr) || [];
+      const hasDataForDay = items.length > 0;
+      let doneCount = 0;
+      items.forEach(r => { if (r.type !== 'penalty') doneCount += Number(r.count) || 0; });
+      let colorClass = 'dot-red';
+      let hollow = !hasDataForDay;
+      if (hasDataForDay) {
         if (doneCount < 3) { colorClass = 'dot-red'; average++; }
         else if (doneCount < 5) { colorClass = 'dot-yellow'; good++; }
         else { colorClass = 'dot-green'; excellent++; }
-      } else {
-        // 当天未获取到用户数据：显示空心圆，不计入任何颜色统计
-        colorClass = 'dot-red';
       }
-      days.push({ date: dateStr, colorClass, hollow: !hasDataDay }); // add to heatmap
+      days.push({ date: dateStr, colorClass, hollow });
     }
 
 

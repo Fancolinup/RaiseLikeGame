@@ -1,6 +1,7 @@
 Page({
   data: {
     activeCategory: 'english',
+    isLoading: false,
     goods: [
       // 模拟数据（扩充，便于测试上下滑动效果）
       { id: 'p1', title: '英语启蒙绘本套装（0-6岁）', img: '/assets/token.png', priceNow: 59, priceOld: 99, sold: 1234, left: 87, tags: ['5元福利券','正品发票','48小时发货'], cat: 'english' },
@@ -23,7 +24,7 @@ Page({
       { id: 'p15', title: '高中物理同步训练（含答疑）', img: '/assets/token.png', priceNow: 399, priceOld: 499, sold: 76, left: 7, tags: ['正品发票'], cat: 'tutor' },
       { id: 'p16', title: '英语四六级冲刺营（高校生）', img: '/assets/token.png', priceNow: 499, priceOld: 599, sold: 188, left: 29, tags: ['48小时发货'], cat: 'tutor' }
     ],
-    displayGoods: [], loadingCategory: "",
+    displayGoods: [],
     tagScaleMap: {},
     // 新增：分类到 cat_id 映射（中文需求对应）
     pddCatMap: {
@@ -45,7 +46,9 @@ Page({
     if (!wx.cloud) {
       wx.showToast({ title: '请启用云开发', icon: 'none' });
     }
-    this.applyFilter('english');
+    const defaultCat = 'english';
+    this.setData({ isLoading: true });
+    this.applyFilter(defaultCat);
     console.log('[shop] init displayGoods length:', (this.data.displayGoods || []).length);
     setTimeout(() => this.measureAllTagRows(), 50);
     if (this.getTabBar) {
@@ -53,12 +56,19 @@ Page({
       if (tb && typeof tb.setData === 'function') tb.setData({ selected: 2 });
     }
     // 修改：首次仅加载当前分类（育儿书籍），一次只加载前30条
-    this.ensureCacheLoadIfNeeded('english');
+    this.ensureCacheLoadIfNeeded(defaultCat);
   },
   onShow() {
     if (this.getTabBar) {
       const tb = this.getTabBar();
       if (tb && typeof tb.setData === 'function') tb.setData({ selected: 2 });
+    }
+    // 如果当前分类已有缓存数据且未在拉取，则确保 isLoading 关闭，避免返回页面卡住
+    const cat = this.data.activeCategory;
+    const cache = (this.data.pddCache || {})[cat] || {};
+    const hasData = (cache.fullItems || []).length > 0 && (cache.loadedCount || 0) > 0;
+    if (hasData && !cache.loading) {
+      if (this.data.isLoading) this.setData({ isLoading: false });
     }
   },
   // 新增：根据缓存应用过滤与排序（page_path > web_view > 其他链接），并在无可跳转时回退到原始列表
@@ -68,36 +78,24 @@ Page({
     const promoMap = cache.promoMap || {};
     const loaded = cache.loadedCount || 0;
     const withPagePath = [];
-    const withWebView = [];
-    const withLink = [];
     for (const it of all) {
       const gs = it.goods_sign;
       const promo = promoMap[gs] || null;
       const info = promo ? promo.we_app_info : null;
       const pagePathOK = info && info.app_id && info.page_path;
-      const webViewOK = promo && promo.we_app_web_view_url;
-      const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
       if (pagePathOK) withPagePath.push(it);
-      else if (webViewOK) withWebView.push(it);
-      else if (linkOK) withLink.push(it);
     }
-    let ordered = withPagePath.concat(withWebView).concat(withLink);
-    if (!ordered.length) ordered = all.slice();
-    const count = loaded;
-    const list = ordered.slice(0, count);
-    // 若 loaded 为 0 则不展示；若过滤后为空但有数据则回退原始列表（最多30条）
-    if (list.length === 0 && all.length > 0 && count > 0) {
-      this.setData({ activeCategory: cat, displayGoods: all.slice(0, count), tagScaleMap: {} });
-    } else {
-      this.setData({ activeCategory: cat, displayGoods: list, tagScaleMap: {} });
-    }
+    const list = withPagePath.slice(0, loaded);
+    this.setData({ activeCategory: cat, displayGoods: list, tagScaleMap: {} });
   },
   onCategoryTap(e) {
     const id = e.currentTarget.dataset.id;
+    const cache = (this.data.pddCache || {})[id] || {};
+    const hasData = (cache.fullItems || []).length > 0 && (cache.loadedCount || 0) > 0;
+    // 仅在无数据或正在拉取时显示 loading，避免反复闪烁
+    this.setData({ isLoading: !hasData || !!cache.loading });
     this.applyFilter(id);
-    // 修改：任意分类都按需懒加载缓存（不触发拼多多接口）
     this.ensureCacheLoadIfNeeded(id);
-    // 类目切换后重新测量
     setTimeout(() => this.measureAllTagRows(), 50);
   },
   measureAllTagRows() {
@@ -182,39 +180,30 @@ Page({
     if (!ids) return;
     const cache = this.data.pddCache[catKey] || {};
     if ((cache.fullItems || []).length > 0) {
-      // 已有缓存：若未设置loadedCount，则默认展示前30条
       const loaded = cache.loadedCount && cache.loadedCount > 0 ? cache.loadedCount : Math.min(30, cache.fullItems.length);
-      // 按跳转能力过滤与排序后再赋值 displayGoods（page_path > web_view > 其他可用链接）
       const promoMap = cache.promoMap || {};
       const all = cache.fullItems || [];
       const withPagePath = [];
-      const withWebView = [];
-      const withLink = [];
       for (const it of all) {
         const gs = it.goods_sign;
         const promo = promoMap[gs] || null;
         const info = promo ? promo.we_app_info : null;
         const pagePathOK = info && info.app_id && info.page_path;
-        const webViewOK = promo && promo.we_app_web_view_url;
-        const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
         if (pagePathOK) withPagePath.push(it);
-        else if (webViewOK) withWebView.push(it);
-        else if (linkOK) withLink.push(it);
       }
-      let ordered = withPagePath.concat(withWebView).concat(withLink);
-      if (!ordered.length) ordered = all.slice();
       this.setData({
         activeCategory: catKey,
-        displayGoods: ordered.slice(0, loaded),
+        displayGoods: withPagePath.slice(0, loaded),
         [`pddCache.${catKey}.loadedCount`]: loaded,
+        [`pddCache.${catKey}.loading`]: false,
+        isLoading: false,
         tagScaleMap: {}
       });
       setTimeout(() => this.measureAllTagRows(), 50);
       return;
     }
     if (cache.loading) return;
-    this.setData({ [`pddCache.${catKey}.loading`]: true, loadingCategory: catKey });
-    // 仅调用 getPddCache 读取数据库缓存与转链映射
+    this.setData({ [`pddCache.${catKey}.loading`]: true });
     wx.cloud.callFunction({
       name: 'getPddCache',
       data: { cat_ids: ids, include_promo_map: true }
@@ -224,40 +213,33 @@ Page({
       const promoMap = out.promo_map || {};
       const mapped = this.mapCloudGoods(items, catKey);
       const initial = Math.min(30, mapped.length);
-      // 初始展示也按跳转能力过滤（page_path > web_view > 其他可用链接）
       const withPagePath = [];
-      const withWebView = [];
-      const withLink = [];
       for (const it of mapped) {
         const gs = it.goods_sign;
         const promo = promoMap[gs] || null;
         const info = promo ? promo.we_app_info : null;
         const pagePathOK = info && info.app_id && info.page_path;
-        const webViewOK = promo && promo.we_app_web_view_url;
-        const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
         if (pagePathOK) withPagePath.push(it);
-        else if (webViewOK) withWebView.push(it);
-        else if (linkOK) withLink.push(it);
       }
-      let ordered = withPagePath.concat(withWebView).concat(withLink);
-       if (!ordered.length) ordered = mapped.slice();
-       const initialDisplay = ordered.slice(0, initial);
-       this.setData({
-         [`pddCache.${catKey}.fullItems`]: mapped,
-         [`pddCache.${catKey}.promoMap`]: promoMap,
-         [`pddCache.${catKey}.loadedCount`]: initial,
-         [`pddCache.${catKey}.loading`]: false,
-         activeCategory: catKey,
-         displayGoods: initialDisplay,
-         loadingCategory: ''
-       });
+      console.log('[shop] getPddCache cats summary:', (out.cats || []), 'cloud merged_items:', items.length, 'mapped:', mapped.length, 'page_path_only:', withPagePath.length);
+      const initialDisplay = withPagePath.slice(0, initial);
+      this.setData({
+        [`pddCache.${catKey}.fullItems`]: mapped,
+        [`pddCache.${catKey}.promoMap`]: promoMap,
+        [`pddCache.${catKey}.loadedCount`]: initial,
+        [`pddCache.${catKey}.loading`]: false,
+        isLoading: false,
+        activeCategory: catKey,
+        displayGoods: initialDisplay,
+        tagScaleMap: {}
+      });
       if (initialDisplay.length === 0) {
         wx.showToast({ title: '暂无数据', icon: 'none' });
       }
       setTimeout(() => this.measureAllTagRows(), 50);
     }).catch(err => {
       console.warn('[shop] getPddCache failed', err);
-      this.setData({ [`pddCache.${catKey}.loading`]: false, loadingCategory: '' });
+      this.setData({ [`pddCache.${catKey}.loading`]: false, isLoading: false });
       wx.showToast({ title: '商品缓存读取失败', icon: 'none' });
     });
   },
@@ -330,30 +312,21 @@ Page({
     const cache = this.data.pddCache[catKey];
     if (!cache) return;
     const all = cache.fullItems || [];
-    // 过滤与排序保持一致（page_path > web_view > 其他可用链接），若为空则回退原始列表
     const promoMap = cache.promoMap || {};
     const withPagePath = [];
-    const withWebView = [];
-    const withLink = [];
     for (const it of all) {
       const gs = it.goods_sign;
       const promo = promoMap[gs] || null;
       const info = promo ? promo.we_app_info : null;
       const pagePathOK = info && info.app_id && info.page_path;
-      const webViewOK = promo && promo.we_app_web_view_url;
-      const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
       if (pagePathOK) withPagePath.push(it);
-      else if (webViewOK) withWebView.push(it);
-      else if (linkOK) withLink.push(it);
     }
-    let ordered = withPagePath.concat(withWebView).concat(withLink);
-    if (!ordered.length) ordered = all.slice();
     const cur = cache.loadedCount || 0;
-    const next = Math.min(cur + 30, ordered.length);
+    const next = Math.min(cur + 30, withPagePath.length);
     if (next > cur) {
       this.setData({
         [`pddCache.${catKey}.loadedCount`]: next,
-        displayGoods: ordered.slice(0, next),
+        displayGoods: withPagePath.slice(0, next),
         tagScaleMap: {}
       });
       setTimeout(() => this.measureAllTagRows(), 50);
@@ -365,29 +338,20 @@ Page({
     if (!cache) return;
     const promoMap = cache.promoMap || {};
     const all = cache.fullItems || [];
-    // 与 applyFilter 一致的过滤与排序：page_path > we_app_web_view_url > 其他可用链接
     const withPagePath = [];
-    const withWebView = [];
-    const withLink = [];
     for (const it of all) {
       const gs = it.goods_sign;
       const promo = promoMap[gs] || null;
       const info = promo ? promo.we_app_info : null;
       const pagePathOK = info && info.app_id && info.page_path;
-      const webViewOK = promo && promo.we_app_web_view_url;
-      const linkOK = promo && (promo.weixin_short_link || promo.schema_url);
       if (pagePathOK) withPagePath.push(it);
-      else if (webViewOK) withWebView.push(it);
-      else if (linkOK) withLink.push(it);
     }
-    let ordered = withPagePath.concat(withWebView).concat(withLink);
-    if (!ordered.length) ordered = all.slice();
     const cur = cache.loadedCount || 0;
-    const next = Math.min(cur + 30, ordered.length);
+    const next = Math.min(cur + 30, withPagePath.length);
     if (next > cur) {
       this.setData({
         [`pddCache.${catKey}.loadedCount`]: next,
-        displayGoods: ordered.slice(0, next),
+        displayGoods: withPagePath.slice(0, next),
         tagScaleMap: {}
       });
       setTimeout(() => this.measureAllTagRows(), 50);

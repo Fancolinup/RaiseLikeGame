@@ -15,16 +15,16 @@ Page({
       { action: '说不文明语言', token: -3 },
       { action: '打人', token: -2 },
     ],
-    enabledMap: {},
-    countMap: {},
+    enabledMap: {}, // { `${cid}::${name}`: true/false }
+    countMap: {}, // { `${cid}::${name}`: number }
     showAddModal: false,
     showPenaltyModal: false,
     newTaskName: '',
     newTaskToken: '',
+    // 删除相关状态
     showDeleteModal: false,
     deleteTarget: null,
-    deleteAnimateId: '',
-    overlayFillingId: ''
+    deleteAnimateId: ''
   },
 
   onLoad() {
@@ -287,41 +287,28 @@ Page({
     const { cid, id, name } = e.currentTarget.dataset;
     if (this._lpTimer) clearTimeout(this._lpTimer);
     this._lpTarget = { cid, id, name };
-    // 显示覆盖层并开始填充动画
-    this.setData({ overlayFillingId: id });
-    // 下一帧添加 fill 类，触发 1s 宽度动画
-    wx.nextTick(() => {
-      const query = wx.createSelectorQuery();
-      query.select(`.task-row [data-id="${id}"]`);
-      // 由于 overlay 是独立视图，这里不需要查询尺寸，仅依赖 CSS 动画
-    });
     this._lpTimer = setTimeout(() => {
       const target = this._lpTarget;
       if (!target) return;
-      // 动画结束后弹窗（时间保持与原先一致）
+      // 使用微信官方 wx.showModal 样式进行删除确认
       wx.showModal({
         title: '确认删除',
         content: `是否确认删除「${target.name}」？删除后可通过“添加新任务”重新创建。`
       }).then(res => {
         if (!res.confirm) return;
+        // 先应用淡出动画
         this.setData({ deleteAnimateId: target.id });
         setTimeout(() => {
           this.performDelete(target);
           this.setData({ deleteAnimateId: '' });
         }, 200);
       }).catch(() => {});
-      // 弹窗出现后，清理覆盖层状态
-      this.setData({ overlayFillingId: '' });
     }, 1000);
   },
   onTouchEndTask() {
     if (this._lpTimer) {
       clearTimeout(this._lpTimer);
       this._lpTimer = null;
-    }
-    // 手势提前结束，取消覆盖层
-    if (this.data.overlayFillingId) {
-      this.setData({ overlayFillingId: '' });
     }
   },
   onCancelDelete() {

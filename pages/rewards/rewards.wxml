@@ -80,7 +80,7 @@
       <input class="modal-input add-input-transform" placeholder="奖励细节（非必填）" value="{{newRewardDetail}}" bindinput="onInputRewardDetail"/>
       <input class="modal-input add-input-transform" type="number" placeholder="消耗代币数（正整数）" value="{{newRewardCost}}" bindinput="onInputRewardCost"/>
       <view class="modal-actions">
-        <button class="btn ok" catchtap="confirmAddReward">保存</button>
+        <button class="btn ok" style="display:flex;align-items:center;justify-content:center;line-height:88rpx;padding:0 48rpx;" catchtap="confirmAddReward">保存</button>
       </view>
     </view>
   </view>

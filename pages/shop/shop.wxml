@@ -5,64 +5,63 @@
     <view class="subtitle">直连淘宝、拼多多官方合作。跳转立享专属优惠</view>
     <scroll-view class="categories tabs" scroll-x="true" enable-flex="true">
       <view class="tabs-inner">
-        <view class="tabs">
-          <view class="tab-item {{activeCategory==='english'?'active':''}}" data-id="english" catchtap="onCategoryTap">
-            <text class="tab-text">育儿书籍</text>
-            <view wx:if="{{loadingCategory==='english'}}" class="tab-loading"></view>
-          </view>
-          <view class="tab-item {{activeCategory==='toys'?'active':''}}" data-id="toys" catchtap="onCategoryTap">
-            <text class="tab-text">益智玩具</text>
-            <view wx:if="{{loadingCategory==='toys'}}" class="tab-loading"></view>
-          </view>
-          <view class="tab-item {{activeCategory==='clothes'?'active':''}}" data-id="clothes" catchtap="onCategoryTap">
-            <text class="tab-text">童装童鞋</text>
-            <view wx:if="{{loadingCategory==='clothes'}}" class="tab-loading"></view>
-          </view>
-          <view class="tab-item {{activeCategory==='tutor'?'active':''}}" data-id="tutor" catchtap="onCategoryTap">
-            <text class="tab-text">学科辅导</text>
-            <view wx:if="{{loadingCategory==='tutor'}}" class="tab-loading"></view>
-          </view>
+        <view class="tab-item {{activeCategory==='english'?'active':''}}" data-id="english" catchtap="onCategoryTap">
+          <text class="tab-text">育儿书籍</text>
         </view>
-
-        <!-- goods-grid moved to main section below -->
+        <view class="tab-divider"></view>
+        <view class="tab-item {{activeCategory==='toys'?'active':''}}" data-id="toys" catchtap="onCategoryTap">
+          <text class="tab-text">益智玩具</text>
+        </view>
+        <view class="tab-divider"></view>
+        <view class="tab-item {{activeCategory==='clothes'?'active':''}}" data-id="clothes" catchtap="onCategoryTap">
+          <text class="tab-text">童装童鞋</text>
+        </view>
+        <view class="tab-divider"></view>
+        <view class="tab-item {{activeCategory==='tutor'?'active':''}}" data-id="tutor" catchtap="onCategoryTap">
+          <text class="tab-text">学科辅导</text>
+        </view>
       </view>
     </scroll-view>
   </view>
 
   <!-- 商品瀑布流区 -->
   <view class="goods-grid">
-    <block wx:if="{{loadingCategory===activeCategory}}">
-      <view class="goods-loading">
-        <view class="spinner"></view>
-        <text class="loading-text">商品加载中...</text>
+    <block wx:if="{{isLoading}}">
+      <view class="loading">
+        <view class="spinner">
+          <view class="dot"></view>
+          <view class="dot"></view>
+          <view class="dot"></view>
+        </view>
+        <text class="loading-text">加载中</text>
       </view>
     </block>
     <block wx:else>
       <block wx:for="{{displayGoods}}" wx:key="id">
-        <view class="goods-card" data-id="{{item.id}}" catchtap="onCardTap">
-          <view class="img-wrap">
-            <image class="img" src="{{item.img}}" mode="aspectFill" />
-            <view class="tag" wx:if="{{item.tag}}">{{item.tag}}</view>
+      <view class="goods-card" data-id="{{item.id}}" catchtap="onCardTap">
+        <view class="img-wrap">
+          <image class="img" src="{{item.img}}" mode="aspectFill" />
+          <view class="tag" wx:if="{{item.tag}}">{{item.tag}}</view>
+        </view>
+        <view class="info info-3lines">
+          <view class="line-title">
+            <text class="name one-line">{{item.title}}</text>
           </view>
-          <view class="info info-3lines">
-            <view class="line-title">
-              <text class="name one-line">{{item.title}}</text>
+          <view class="line-tags" id="tagsbox-{{item.id}}">
+            <view class="tag-row" id="tagrow-{{item.id}}" wx:if="{{item.tags && item.tags.length}}" style="transform: scale({{tagScaleMap[item.id] || 1}}); transform-origin: left center;">
+              <block wx:for="{{item.tags}}" wx:key="*this">
+                <view class="badge">{{item}}</view>
+              </block>
             </view>
-            <view class="line-tags" id="tagsbox-{{item.id}}">
-              <view class="tag-row" id="tagrow-{{item.id}}" wx:if="{{item.tags && item.tags.length}}" style="transform: scale({{tagScaleMap[item.id] || 1}}); transform-origin: left center;">
-                <block wx:for="{{item.tags}}" wx:key="*this">
-                  <view class="badge">{{item}}</view>
-                </block>
-              </view>
-              <view class="tag-row empty" wx:else></view>
-            </view>
-            <view class="line-price">
-              <text class="price-now">¥{{item.priceNow}}</text>
-              <text class="price-old" wx:if="{{item.priceOld}}">¥{{item.priceOld}}</text>
-              <text class="sold">月售{{item.salesTip}}</text>
-            </view>
+            <view class="tag-row empty" wx:else></view>
+          </view>
+          <view class="line-price">
+            <text class="price-now">¥{{item.priceNow}}</text>
+            <text class="price-old" wx:if="{{item.priceOld}}">¥{{item.priceOld}}</text>
+            <text class="sold">月售{{item.salesTip}}</text>
           </view>
         </view>
+      </view>
       </block>
     </block>
   </view>

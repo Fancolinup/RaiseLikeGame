@@ -86,6 +86,12 @@ function todayKey(ts = Date.now()) {
   return `${y}-${m}-${day}`;
 }
 
+// 新增：昨天的 date_key
+function yesterdayKey(ts = Date.now()) {
+  const oneDayMs = 24 * 60 * 60 * 1000;
+  return todayKey(ts - oneDayMs);
+}
+
 async function readTodayGoodsSigns() {
   const date_key = todayKey();
   const set = new Set();
@@ -100,6 +106,55 @@ async function readTodayGoodsSigns() {
     console.warn('[pddGenPromotionUrl] readTodayGoodsSigns failed', e);
   }
   return Array.from(set);
+}
+
+// 新增：读取昨天的 goods_sign
+async function readYesterdayGoodsSigns() {
+  const date_key = yesterdayKey();
+  const set = new Set();
+  try {
+    const r = await db.collection('pdd_goods_cache').where({ date_key }).get();
+    const docs = r.data || [];
+    for (const doc of docs) {
+      const items = Array.isArray(doc.items) ? doc.items : [];
+      for (const it of items) { if (it && it.goods_sign) set.add(it.goods_sign); }
+    }
+  } catch (e) {
+    console.warn('[pddGenPromotionUrl] readYesterdayGoodsSigns failed', e);
+  }
+  return Array.from(set);
+}
+
+// 新增：按最近更新读取历史 goods_sign（最多取若干文档聚合）
+async function readRecentGoodsSigns(maxDocs = 3) {
+  const set = new Set();
+  try {
+    let r;
+    try {
+      r = await db.collection('pdd_goods_cache').orderBy('updated_at', 'desc').limit(Math.max(1, maxDocs)).get();
+    } catch (e) {
+      // 若 updated_at 不存在，则按 date_key 倒序
+      r = await db.collection('pdd_goods_cache').orderBy('date_key', 'desc').limit(Math.max(1, maxDocs)).get();
+    }
+    const docs = (r && r.data) || [];
+    for (const doc of docs) {
+      const items = Array.isArray(doc.items) ? doc.items : [];
+      for (const it of items) { if (it && it.goods_sign) set.add(it.goods_sign); }
+    }
+  } catch (e) {
+    console.warn('[pddGenPromotionUrl] readRecentGoodsSigns failed', e);
+  }
+  return Array.from(set);
+}
+
+// 新增：候选 goods_sign（今日为空则回退昨天；仍为空则取最近更新的历史）
+async function readCandidateGoodsSigns() {
+  const today = await readTodayGoodsSigns();
+  if (Array.isArray(today) && today.length) return today;
+  const yesterday = await readYesterdayGoodsSigns();
+  if (Array.isArray(yesterday) && yesterday.length) return yesterday;
+  const recent = await readRecentGoodsSigns(3);
+  return Array.isArray(recent) ? recent : [];
 }
 
 async function upsertPromo(goods_sign, pid, promo) {
@@ -180,9 +235,9 @@ async function runRetryTask(doc, CLIENT_ID, CLIENT_SECRET, PID) {
     // console.log('[pddGenPromotionUrl] retry task succeed (enqueued upsert)', { type, count: goods_signs.length });
     return;
   } else if (type === 'read_and_generate') {
-    // 重新读取并按半小时桶轮转选择20个
+    // 重新读取并按半小时桶轮转选择20个（加入回退：昨天/历史）
     const now = new Date();
-    const allSigns = await readTodayGoodsSigns();
+    const allSigns = await readCandidateGoodsSigns();
     const uniq = Array.from(new Set(allSigns));
     let selectedSigns = [];
     const windowSize = 20;
@@ -318,17 +373,17 @@ exports.main = async (event, context) => {
     // 精单条选择日志
     // console.log('[pddGenPromotionUrl] single select');
   } else {
-    // 读取今日商品，设置2秒保护超时，便于进行10分钟重试
+    // 读取候选商品（今日为空则回退昨天/历史），设置2秒保护超时，便于进行10分钟重试
     let allSigns;
     try {
       allSigns = await Promise.race([
-        readTodayGoodsSigns(),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout_read_today_signs')), 2000))
+        readCandidateGoodsSigns(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout_read_candidate_signs')), 2000))
       ]);
     } catch (e) {
       if (String(e.message || e).includes('timeout')) {
-        await enqueueRetry('read_and_generate', { reason: 'read_today_signs_timeout' }, 1, 0.0833);
-        return { code: 202, message: 'readTodayGoodsSigns timeout, scheduled retry in 5s' };
+        await enqueueRetry('read_and_generate', { reason: 'read_candidate_signs_timeout' }, 1, 0.0833);
+        return { code: 202, message: 'readCandidateGoodsSigns timeout, scheduled retry in 5s' };
       }
       throw e;
     }
@@ -452,16 +507,7 @@ exports.main = async (event, context) => {
     upserted = true; // 已入队
   }
 
-  // 精简批量结果日志
-  // console.log('[pddGenPromotionUrl] result (batch)', { count: results.length, upserted });
-  return {
-    code: 200,
-    batch: { is_timer: IS_TIMER, sh_hour: SH_HOUR },
-    count: results.length,
-    results,
-    raw_response: resp,
-    raw_text: rawText,
-    request_params: reqParams,
-    request_body_preview: bodyPreview,
-  };
+  return { code: 200, upserted, count: results.length, raw_response: resp, raw_text: rawText, request_params: reqParams, request_body_preview: bodyPreview };
+
+  // ... existing code ...
 };
